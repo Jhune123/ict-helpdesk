@@ -33,15 +33,17 @@ class TicketController extends Controller
     {
         $query = Ticket::with(['category', 'assignee', 'feedback'])
             ->orderBy('created_at', 'desc');
+        $search = trim((string) $request->input('search', ''));
 
-        // Context check: Toggle between live operational queue or static archives log
-        if ($request->input('view') === 'archive') {
-            $query->whereIn('status', ['Closed', 'Finished', 'closed', 'finished']);
-        } else {
-            $query->whereIn('status', ['Open', 'In Progress', 'open', 'in progress']);
+        if ($search === '') {
+            if ($request->input('view') === 'archive') {
+                $query->whereIn('status', ['Closed', 'Finished', 'closed', 'finished']);
+            } else {
+                $query->whereIn('status', ['Open', 'In Progress', 'open', 'in progress']);
+            }
         }
 
-        if ($search = $request->input('search')) {
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('ticket_number', 'like', "%{$search}%")
                   ->orWhere('serial_no', 'like', "%{$search}%")

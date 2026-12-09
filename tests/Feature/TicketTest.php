@@ -165,6 +165,24 @@ class TicketTest extends TestCase
             ->assertSeeText('Second line with additional information that must remain visible.');
     }
 
+    public function test_ticket_search_includes_finished_tickets_and_shows_their_location()
+    {
+        $user = User::factory()->create();
+
+        Ticket::factory()->create([
+            'ticket_number' => 'ARCHIVE-SEARCH-001',
+            'status' => 'Finished',
+            'created_by' => $user->id,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('tickets.index', ['search' => 'ARCHIVE-SEARCH-001']))
+            ->assertOk()
+            ->assertSeeText('ARCHIVE-SEARCH-001')
+            ->assertSeeText('Finished')
+            ->assertSeeText('Archives');
+    }
+
     public function test_service_category_ticket_titles_are_saved_and_displayed_as_entered()
     {
         $user = User::factory()->create();

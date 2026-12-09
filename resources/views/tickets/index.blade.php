@@ -106,12 +106,19 @@
                     <th class="px-3 py-3 text-left">Client</th>
                     <th class="px-3 py-3 text-left">Priority</th>
                     <th class="px-3 py-3 text-left">Status</th>
+                    <th class="px-3 py-3 text-left">Ticket Location</th>
                     <th class="px-3 py-3 text-center">Actions</th>
                 </tr>
             </thead>
 
             <tbody class="divide-y">
                 @forelse($tickets as $ticket)
+                @php
+                    $normalizedStatus = strtolower(trim($ticket->status));
+                    $ticketLocation = in_array($normalizedStatus, ['closed', 'finished'], true)
+                        ? 'Archives'
+                        : ($normalizedStatus === 'condemned' ? 'Condemned Equipment Archive' : 'Active Tickets');
+                @endphp
                 <tr class="
                     {{ $ticket->status === 'Closed' 
                         ? 'bg-green-50 hover:bg-green-100' 
@@ -144,6 +151,11 @@
                             {{ $ticket->status === 'Condemned' ? 'text-red-700' : '' }}
                         ">
                             {{ $ticket->status }}
+                        </span>
+                    </td>
+                    <td class="px-3 py-2 text-xs font-semibold">
+                        <span class="px-2 py-1 rounded {{ $ticketLocation === 'Archives' ? 'bg-slate-100 text-slate-700' : ($ticketLocation === 'Condemned Equipment Archive' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700') }}">
+                            {{ $ticketLocation }}
                         </span>
                     </td>
 
@@ -180,7 +192,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="12" class="text-center py-10 text-gray-500 italic">
+                    <td colspan="14" class="text-center py-10 text-gray-500 italic">
                         No tickets matching your search criteria.
                     </td>
                 </tr>
