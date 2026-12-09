@@ -260,9 +260,14 @@ Route::middleware('auth')->group(function () {
         Route::get('/print-daily/{user}', [OjtAttendanceController::class, 'printDaily'])->name('ojt.print-daily');
         Route::get('/print-monthly/{user}', [OjtAttendanceController::class, 'printMonthly'])->name('ojt.print-monthly');
 
-        // Admin & IT Staff Attendance Editing
+        // Admin-only attendance time editing
+        Route::post('/attendance/user/{user}', [OjtAttendanceController::class, 'createAttendanceLog'])
+            ->middleware(RoleMiddleware::class.':admin')
+            ->name('ojt.create-log');
+        Route::put('/attendance/{attendance}', [OjtAttendanceController::class, 'updateLog'])
+            ->middleware(RoleMiddleware::class.':admin')
+            ->name('ojt.update-log');
         Route::middleware(RoleMiddleware::class.':admin|it_staff')->group(function () {
-            Route::put('/attendance/{attendance}', [OjtAttendanceController::class, 'updateLog'])->name('ojt.update-log');
             Route::patch('/intern/{user}/required-hours', [OjtAttendanceController::class, 'updateRequiredHours'])->name('ojt.update-required-hours');
             Route::get('/intern/{user}/edit', [OjtAttendanceController::class, 'editIntern'])->name('ojt.edit-intern');
             Route::put('/intern/{user}', [OjtAttendanceController::class, 'updateIntern'])->name('ojt.update-intern');
@@ -274,7 +279,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/ojt/print-daily/{user}', [OjtAttendanceController::class, 'printDaily']);
     Route::get('/ojt/print-monthly/{user}', [OjtAttendanceController::class, 'printMonthly']);
 
-    Route::middleware(RoleMiddleware::class.':admin|it_staff')->group(function () {
+    Route::middleware(RoleMiddleware::class.':admin')->group(function () {
         Route::put('/ojt/attendance/{attendance}', [OjtAttendanceController::class, 'updateLog']);
     });
 

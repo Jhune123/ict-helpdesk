@@ -27,6 +27,74 @@ test('supervisors cannot submit attendance logs', function () {
         ->assertForbidden();
 });
 
+test('an OJT login records the AM check-in once and displays it on the dashboard', function () {
+    \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2026-12-09 09:15:30', 'Asia/Manila'));
+
+    try {
+        $intern = createOjtRoleUser('ojt');
+
+        $this->post('/login', [
+            'email' => $intern->email,
+            'password' => 'password',
+        ])->assertRedirect(route('ojt.dashboard', absolute: false));
+
+        $attendance = OjtAttendance::where('user_id', $intern->id)->firstOrFail();
+        expect($attendance->date->toDateString())->toBe('2026-12-09')
+            ->and($attendance->am_in)->toBe('09:15:30')
+            ->and($attendance->status)->toBe('AM Checked In');
+
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2026-12-09 10:45:00', 'Asia/Manila'));
+        $this->post('/login', [
+            'email' => $intern->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertDatabaseHas('ojt_attendances', [
+            'id' => $attendance->id,
+            'am_in' => '09:15:30',
+            'status' => 'AM Checked In',
+        ]);
+
+        $this->get(route('ojt.dashboard'))
+            ->assertOk()
+            ->assertSee('AM Checked In');
+    } finally {
+        \Carbon\Carbon::setTestNow();
+    }
+});
+
+test('an OJT login after noon records PM IN without replacing an existing AM IN', function () {
+    \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2026-12-09 13:15:30', 'Asia/Manila'));
+
+    try {
+        $intern = createOjtRoleUser('ojt');
+
+        $this->post('/login', [
+            'email' => $intern->email,
+            'password' => 'password',
+        ])->assertRedirect(route('ojt.dashboard', absolute: false));
+
+        expect(OjtAttendance::where('user_id', $intern->id)
+            ->whereDate('date', '2026-12-09')
+            ->where('pm_in', '13:15:30')
+            ->where('status', 'PM Checked In')
+            ->exists())->toBeTrue();
+    } finally {
+        \Carbon\Carbon::setTestNow();
+    }
+});
+
+test('supervisor login does not create OJT attendance', function () {
+    $supervisor = createOjtRoleUser('ojt_supervisor');
+
+    $this->post('/login', [
+        'email' => $supervisor->email,
+        'password' => 'password',
+    ])->assertRedirect(route('supervisor.dashboard', absolute: false));
+
+    $this->assertDatabaseCount('ojt_attendances', 0);
+});
+
 test('supervisors only see their department and have no self check-in controls', function () {
     $ownDepartment = Department::create(['name' => 'ICT']);
     $otherDepartment = Department::create(['name' => 'Finance']);
@@ -73,7 +141,7 @@ test('OJT interns cannot edit attendance records', function () {
         ->assertForbidden();
 });
 
-test('admins and IT staff can edit attendance records from the dashboard', function () {
+test('only admins can edit attendance records from the dashboard', function () {
     $department = Department::create(['name' => 'ICT']);
     $intern = createOjtRoleUser('ojt', $department->id);
     $attendance = OjtAttendance::create([
@@ -91,19 +159,24 @@ test('admins and IT staff can edit attendance records from the dashboard', funct
             ->assertOk()
             ->assertSee('Edit');
 
-        $this->put(route('ojt.update-log', $attendance), [
+        $editResponse = $this->put(route('ojt.update-log', $attendance), [
             'am_in' => '08:15:00',
             'am_out' => '11:45:00',
             'pm_in' => '13:00:00',
             'pm_out' => '17:00:00',
             'status' => 'Completed Today',
-        ])->assertRedirect();
-
-        $this->assertDatabaseHas('ojt_attendances', [
-            'id' => $attendance->id,
-            'am_in' => '08:15:00',
-            'status' => 'Completed Today',
         ]);
+
+        if ($role === 'admin') {
+            $editResponse->assertRedirect();
+            $this->assertDatabaseHas('ojt_attendances', [
+                'id' => $attendance->id,
+                'am_in' => '08:15:00',
+                'status' => 'Completed Today',
+            ]);
+        } else {
+            $editResponse->assertForbidden();
+        }
 
         $this->patch(route('ojt.update-required-hours', $intern), [
             'required_hours' => 600,
@@ -114,6 +187,107 @@ test('admins and IT staff can edit attendance records from the dashboard', funct
             'required_hours' => 600,
         ]);
     }
+});
+
+test('admins can select and edit attendance dates using month and day', function () {
+    $department = Department::create(['name' => 'ICT']);
+    $admin = createOjtRoleUser('admin');
+    $intern = createOjtRoleUser('ojt', $department->id);
+    $yesterdayDate = \Carbon\Carbon::now('Asia/Manila')->subDay();
+    $yesterday = $yesterdayDate->toDateString();
+    $olderDate = \Carbon\Carbon::now('Asia/Manila')->subDays(2)->toDateString();
+
+    $this->actingAs($admin)
+        ->get(route('ojt.dashboard', [
+            'attendance_month' => $yesterdayDate->format('Y-m'),
+            'attendance_day' => $yesterdayDate->day,
+        ]))
+        ->assertOk()
+        ->assertViewHas('attendanceDate', $yesterday)
+        ->assertSee('Add Attendance');
+
+    $this->post(route('ojt.create-log', $intern), [
+        'attendance_date' => $yesterday,
+        'am_in' => '08:10:00',
+        'am_out' => '12:00:00',
+        'pm_in' => '13:00:00',
+        'pm_out' => '16:30:00',
+        'status' => 'Completed Today',
+    ])->assertRedirect();
+
+    $attendance = OjtAttendance::where('user_id', $intern->id)
+        ->whereDate('date', $yesterday)
+        ->firstOrFail();
+    expect($attendance->am_in)->toBe('08:10:00');
+
+    $this->put(route('ojt.update-log', $attendance), [
+        'am_in' => '08:20:00',
+        'am_out' => '12:00:00',
+        'pm_in' => '13:00:00',
+        'pm_out' => '16:30:00',
+        'status' => 'Completed Today',
+    ])->assertRedirect();
+
+    $this->assertDatabaseHas('ojt_attendances', [
+        'id' => $attendance->id,
+        'am_in' => '08:20:00',
+    ]);
+
+    $oldAttendance = OjtAttendance::create([
+        'user_id' => $intern->id,
+        'department_id' => $department->id,
+        'date' => $olderDate,
+        'status' => 'AM Checked In',
+    ]);
+
+    $this->put(route('ojt.update-log', $oldAttendance), [
+        'am_in' => '08:20:00',
+        'status' => 'AM Checked In',
+    ])->assertRedirect();
+
+    $this->assertDatabaseHas('ojt_attendances', [
+        'id' => $oldAttendance->id,
+        'am_in' => '08:20:00',
+    ]);
+
+    $olderDateValue = \Carbon\Carbon::parse($olderDate, 'Asia/Manila');
+    $this->get(route('ojt.dashboard', [
+        'attendance_month' => $olderDateValue->format('Y-m'),
+        'attendance_day' => $olderDateValue->day,
+    ]))
+        ->assertOk()
+        ->assertViewHas('attendanceDate', $olderDate);
+
+    $this->get(route('ojt.dashboard', [
+        'attendance_month' => $olderDateValue->format('Y-m'),
+        'attendance_day' => $olderDateValue->day,
+        'edit_user_id' => $intern->id,
+    ]))
+        ->assertOk()
+        ->assertSee('edit_attendance_month')
+        ->assertSee('edit_attendance_day')
+        ->assertSee('openEditModal(');
+});
+
+test('non-admin users cannot view or create attendance for yesterday', function () {
+    $department = Department::create(['name' => 'ICT']);
+    $itStaff = createOjtRoleUser('it_staff', $department->id);
+    $intern = createOjtRoleUser('ojt', $department->id);
+    $yesterday = \Carbon\Carbon::now('Asia/Manila')->subDay()->toDateString();
+
+    $this->actingAs($itStaff)
+        ->get(route('ojt.dashboard', [
+            'attendance_month' => substr($yesterday, 0, 7),
+            'attendance_day' => (int) substr($yesterday, 8, 2),
+        ]))
+        ->assertOk()
+        ->assertViewHas('attendanceDate', \Carbon\Carbon::now('Asia/Manila')->toDateString())
+        ->assertDontSee('Add Attendance');
+
+    $this->post(route('ojt.create-log', $intern), [
+        'attendance_date' => $yesterday,
+        'status' => 'AM Checked In',
+    ])->assertForbidden();
 });
 
 test('admins and IT staff can edit OJT intern details', function () {
@@ -218,7 +392,7 @@ test('OJT dashboard shows present and absent totals for its selected intern rost
     $otherDepartment = Department::create(['name' => 'Finance']);
     $admin = createOjtRoleUser('admin');
     $presentIntern = createOjtRoleUser('ojt', $department->id);
-    createOjtRoleUser('ojt', $department->id);
+    $absentIntern = createOjtRoleUser('ojt', $department->id);
     createOjtRoleUser('ojt', $otherDepartment->id);
 
     OjtAttendance::create([
@@ -236,7 +410,12 @@ test('OJT dashboard shows present and absent totals for its selected intern rost
         ->assertViewHas('absentToday', 1)
         ->assertSee('Total OJT Interns')
         ->assertSee('Present Today')
-        ->assertSee('Absent Today');
+        ->assertSee('Absent Today')
+        ->assertSee('View list')
+        ->assertSee('Present OJT Interns (1)')
+        ->assertSee('Absent OJT Interns (1)')
+        ->assertSee($presentIntern->name)
+        ->assertSee($absentIntern->name);
 });
 
 test('supervisor department dashboard counts present and absent interns per department', function () {

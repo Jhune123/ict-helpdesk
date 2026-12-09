@@ -32,6 +32,53 @@ class OjtAttendanceController extends Controller
         // 2. Reliable Server Date & Time
         $now = Carbon::now($this->timezone);
         $today = $now->toDateString();
+        $yesterday = $now->copy()->subDay()->toDateString();
+        $attendanceDate = $today;
+        $firstAttendanceDate = OjtAttendance::min('date');
+
+        if ($currentUser->hasRole('admin')) {
+            if ($request->has('attendance_month') || $request->has('attendance_day')) {
+                $validatedDate = $request->validate([
+                    'attendance_month' => ['required', 'date_format:Y-m'],
+                    'attendance_day' => ['required', 'integer', 'min:1', 'max:31'],
+                ]);
+                $year = (int) substr($validatedDate['attendance_month'], 0, 4);
+                $month = (int) substr($validatedDate['attendance_month'], 5, 2);
+                $day = (int) $validatedDate['attendance_day'];
+
+                if (! checkdate($month, $day, $year)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'attendance_day' => 'Select a valid day for the chosen month.',
+                    ]);
+                }
+
+                $attendanceDate = sprintf('%04d-%02d-%02d', $year, $month, $day);
+            } elseif ($request->has('attendance_date')) {
+                $request->validate([
+                    'attendance_date' => ['required', 'date_format:Y-m-d'],
+                ]);
+                $attendanceDate = $request->input('attendance_date');
+            }
+
+            $this->ensureEditableAttendanceDate($attendanceDate);
+        }
+
+        $attendanceMonth = Carbon::parse($attendanceDate, $this->timezone)->format('Y-m');
+        $attendanceDay = (int) Carbon::parse($attendanceDate, $this->timezone)->format('d');
+        $pickerStartDate = min($firstAttendanceDate ?: $yesterday, $yesterday, $attendanceDate);
+        $firstMonth = Carbon::parse($pickerStartDate, $this->timezone)->startOfMonth();
+        $currentMonthStart = $now->copy()->startOfMonth();
+        $attendanceMonths = [];
+        while ($firstMonth->lte($currentMonthStart)) {
+            $attendanceMonths[] = [
+                'value' => $firstMonth->format('Y-m'),
+                'label' => $firstMonth->format('F Y'),
+                'max_day' => $firstMonth->isSameMonth($now) ? (int) $now->format('d') : $firstMonth->daysInMonth,
+            ];
+            $firstMonth->addMonth();
+        }
+        $attendanceMaxDay = collect($attendanceMonths)->firstWhere('value', $attendanceMonth)['max_day'];
+
         $currentMonth = $now->month;
         $currentYear = $now->year;
 
@@ -39,17 +86,17 @@ class OjtAttendanceController extends Controller
 
         // 3. Base Query for OJT Interns
         $studentsQuery = User::where('ojt_removed', false)
-            ->where(function ($q) use ($today) {
+            ->where(function ($q) use ($attendanceDate) {
                 $q->where('is_ojt', true)
                     ->orWhereHas('roles', function ($r) {
                         $r->where('name', 'ojt');
                     })
-                    ->orWhereHas('ojtAttendances', function ($a) use ($today) {
-                        $a->whereDate('date', $today);
+                    ->orWhereHas('ojtAttendances', function ($a) use ($attendanceDate) {
+                        $a->whereDate('date', $attendanceDate);
                     });
             })
-            ->with(['department', 'ojtAttendances' => function ($q) use ($today) {
-                $q->whereDate('date', $today);
+            ->with(['department', 'ojtAttendances' => function ($q) use ($attendanceDate) {
+                $q->whereDate('date', $attendanceDate);
             }]);
 
         if (
@@ -76,7 +123,7 @@ class OjtAttendanceController extends Controller
             }
         }
 
-        $students = $studentsQuery->get()->map(function ($student) use ($currentMonth, $currentYear) {
+        $students = $studentsQuery->get()->map(function ($student) use ($currentMonth, $currentYear, $attendanceDate) {
             $todayLog = $student->ojtAttendances->first();
             $attendanceLogs = OjtAttendance::where('user_id', $student->id)->get();
 
@@ -105,6 +152,7 @@ class OjtAttendanceController extends Controller
                 'pm_in' => $todayLog?->pm_in ? Carbon::parse($todayLog->pm_in)->format('h:i A') : '--:--',
                 'pm_out' => $todayLog?->pm_out ? Carbon::parse($todayLog->pm_out)->format('h:i A') : '--:--',
                 'todays_hrs' => OjtAttendance::formatDuration($todaysMinutes),
+                'attendance_date' => $attendanceDate,
                 'monthly_total' => OjtAttendance::formatDuration($monthlyMinutes),
                 'rendered_total' => OjtAttendance::formatDuration($renderedMinutes),
                 'required_hours' => $student->required_hours ?? 486,
@@ -121,9 +169,17 @@ class OjtAttendanceController extends Controller
 
         $presentToday = $students->where('is_present', true)->count();
         $absentToday = max(0, $students->count() - $presentToday);
-        $totalLogsToday = OjtAttendance::whereDate('date', $today)->count();
+        $totalLogsToday = OjtAttendance::whereDate('date', $attendanceDate)->count();
         $departmentsCount = $departments->count();
         $serverTime = $now->format('F d, Y - h:i:s A').' (PST)';
+        $editingStudent = null;
+
+        if ($currentUser->hasRole('admin') && $request->filled('edit_user_id')) {
+            $validated = $request->validate([
+                'edit_user_id' => ['required', 'integer', 'exists:users,id'],
+            ]);
+            $editingStudent = $students->firstWhere('id', (int) $validated['edit_user_id']);
+        }
 
         return view('ojt.dashboard', compact(
             'students',
@@ -136,7 +192,15 @@ class OjtAttendanceController extends Controller
             'myRenderedMinutes',
             'myRequiredHours',
             'presentToday',
-            'absentToday'
+            'absentToday',
+            'attendanceDate',
+            'attendanceMonth',
+            'attendanceDay',
+            'attendanceMonths',
+            'attendanceMaxDay',
+            'editingStudent',
+            'today',
+            'yesterday'
         ));
     }
 
@@ -240,13 +304,15 @@ class OjtAttendanceController extends Controller
     }
 
     /**
-     * 🔒 Admin & IT-Staff Attendance Log Edit Method
+     * Admin-only attendance time editing.
      */
     public function updateLog(Request $request, OjtAttendance $attendance)
     {
-        if (! Auth::user()->hasAnyRole(['admin', 'it_staff'])) {
-            abort(403, 'Unauthorized. Only Admins and IT Staff can edit attendance records.');
+        if (! Auth::user()->hasRole('admin')) {
+            abort(403, 'Unauthorized. Only Admins can edit attendance records.');
         }
+
+        $this->ensureEditableAttendanceDate(Carbon::parse($attendance->date, $this->timezone)->toDateString());
 
         $request->validate([
             'am_in' => 'nullable|date_format:H:i,H:i:s',
@@ -267,6 +333,47 @@ class OjtAttendanceController extends Controller
         $attendance->save();
 
         return back()->with('success', 'Attendance log updated successfully by Administrator! ✏️');
+    }
+
+    public function createAttendanceLog(Request $request, User $user)
+    {
+        if (! Auth::user()->hasRole('admin')) {
+            abort(403, 'Unauthorized. Only Admins can create attendance records.');
+        }
+
+        $this->ensureOjtIntern($user);
+
+        $validated = $request->validate([
+            'attendance_date' => ['required', 'date_format:Y-m-d'],
+            'am_in' => 'nullable|date_format:H:i,H:i:s',
+            'am_out' => 'nullable|date_format:H:i,H:i:s',
+            'pm_in' => 'nullable|date_format:H:i,H:i:s',
+            'pm_out' => 'nullable|date_format:H:i,H:i:s',
+            'status' => 'required|string|max:255',
+        ]);
+        $this->ensureEditableAttendanceDate($validated['attendance_date']);
+
+        $attendance = OjtAttendance::firstOrNew([
+            'user_id' => $user->id,
+            'date' => $validated['attendance_date'],
+        ]);
+        $attendance->department_id = $user->department_id;
+        $attendance->am_in = $validated['am_in'] ?? null;
+        $attendance->am_out = $validated['am_out'] ?? null;
+        $attendance->pm_in = $validated['pm_in'] ?? null;
+        $attendance->pm_out = $validated['pm_out'] ?? null;
+        $attendance->status = $validated['status'];
+        $attendance->hours_rendered = $attendance->calculateDailyHours();
+        $attendance->save();
+
+        return back()->with('success', 'Attendance record saved successfully by Administrator.');
+    }
+
+    private function ensureEditableAttendanceDate(string $date): void
+    {
+        $today = Carbon::now($this->timezone)->toDateString();
+
+        abort_unless($date <= $today, 403, 'Future attendance records cannot be edited.');
     }
 
     public function updateRequiredHours(Request $request, User $user)

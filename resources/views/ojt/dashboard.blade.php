@@ -28,7 +28,7 @@
                     🌐 Server Time: <span class="text-emerald-700">{{ $serverTime }}</span>
                 </div>
 
-                @if(!auth()->user()->hasAnyRole(['supervisor', 'ojt_supervisor']) && (auth()->user()->hasRole('ojt') || auth()->user()->is_ojt || auth()->user()->hasAnyRole(['admin', 'it_staff'])))
+                @if($attendanceDate === $today && !auth()->user()->hasAnyRole(['supervisor', 'ojt_supervisor']) && (auth()->user()->hasRole('ojt') || auth()->user()->is_ojt || auth()->user()->hasAnyRole(['admin', 'it_staff'])))
                 <button onclick="toggleModal('checkinModal', true)"
                         class="hidden sm:flex min-h-11 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm transition items-center gap-1.5 cursor-pointer">
                     📷 Clock In / Attendance
@@ -116,11 +116,11 @@
             @php
                 $myAttendance = $students->firstWhere('id', auth()->id());
             @endphp
-            <section class="sm:hidden bg-white rounded-2xl shadow-sm border border-emerald-100 p-4 space-y-4" aria-label="Today's attendance">
+            <section class="sm:hidden bg-white rounded-2xl shadow-sm border border-emerald-100 p-4 space-y-4" aria-label="Selected date attendance">
                 <div class="flex items-start justify-between gap-3">
                     <div>
-                        <h2 class="text-base font-black text-gray-900">Today's Attendance</h2>
-                        <p class="mt-1 text-xs font-medium text-gray-500">{{ \Carbon\Carbon::now('Asia/Manila')->format('l, F d') }}</p>
+                        <h2 class="text-base font-black text-gray-900">{{ $attendanceDate === $today ? "Today's" : "Yesterday's" }} Attendance</h2>
+                        <p class="mt-1 text-xs font-medium text-gray-500">{{ \Carbon\Carbon::parse($attendanceDate, 'Asia/Manila')->format('l, F d') }}</p>
                     </div>
                     <span class="rounded-full bg-emerald-50 px-3 py-1.5 text-center text-xs font-bold text-emerald-800">
                         {{ $myAttendance->status ?? 'Not Checked In' }}
@@ -166,13 +166,49 @@
                     <p class="mt-1 text-3xl font-black text-slate-800">{{ $students->count() }}</p>
                 </div>
                 <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-center shadow-sm">
-                    <p class="text-xs font-black uppercase text-emerald-800">Present Today</p>
+                    <p class="text-xs font-black uppercase text-emerald-800">{{ $attendanceDate === $today ? 'Present Today' : 'Present Yesterday' }}</p>
                     <p class="mt-1 text-3xl font-black text-emerald-700">{{ $presentToday }}</p>
+                    <button type="button" aria-controls="presentOjtList" aria-expanded="false"
+                            onclick="toggleAttendanceList('presentOjtList', this)"
+                            class="mt-2 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 shadow-sm hover:bg-emerald-100">
+                        View list
+                    </button>
                 </div>
                 <div class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-center shadow-sm">
-                    <p class="text-xs font-black uppercase text-rose-800">Absent Today</p>
+                    <p class="text-xs font-black uppercase text-rose-800">{{ $attendanceDate === $today ? 'Absent Today' : 'Absent Yesterday' }}</p>
                     <p class="mt-1 text-3xl font-black text-rose-700">{{ $absentToday }}</p>
+                    <button type="button" aria-controls="absentOjtList" aria-expanded="false"
+                            onclick="toggleAttendanceList('absentOjtList', this)"
+                            class="mt-2 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-rose-800 shadow-sm hover:bg-rose-100">
+                        View list
+                    </button>
                 </div>
+            </section>
+
+            <section id="presentOjtList" hidden class="rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm" aria-labelledby="presentOjtListTitle">
+                <h3 id="presentOjtListTitle" class="mb-3 text-sm font-black text-emerald-800">Present OJT Interns ({{ $presentToday }})</h3>
+                <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    @forelse($students->where('is_present', true)->sortBy('name') as $student)
+                        <li class="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-gray-800">
+                            {{ $student->name }} <span class="text-xs font-medium text-gray-500">· {{ $student->department }}</span>
+                        </li>
+                    @empty
+                        <li class="text-sm text-gray-500">No OJT interns are marked present for this date.</li>
+                    @endforelse
+                </ul>
+            </section>
+
+            <section id="absentOjtList" hidden class="rounded-2xl border border-rose-200 bg-white p-4 shadow-sm" aria-labelledby="absentOjtListTitle">
+                <h3 id="absentOjtListTitle" class="mb-3 text-sm font-black text-rose-800">Absent OJT Interns ({{ $absentToday }})</h3>
+                <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    @forelse($students->where('is_present', false)->sortBy('name') as $student)
+                        <li class="rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-gray-800">
+                            {{ $student->name }} <span class="text-xs font-medium text-gray-500">· {{ $student->department }}</span>
+                        </li>
+                    @empty
+                        <li class="text-sm text-gray-500">No OJT interns are marked absent for this date.</li>
+                    @endforelse
+                </ul>
             </section>
         @endunless
 
@@ -187,6 +223,31 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
+                    @role('admin')
+                        <form method="GET" action="{{ route('ojt.dashboard') }}" class="flex items-center gap-2">
+                            @if($selectedDept)
+                                <input type="hidden" name="department_id" value="{{ $selectedDept }}">
+                            @endif
+                            <label for="attendance_month" class="text-xs font-bold text-gray-600">Date to edit</label>
+                            <select id="attendance_month" name="attendance_month" class="bg-gray-50 border border-gray-200 text-xs font-semibold rounded-xl px-3 py-2 cursor-pointer">
+                                @foreach($attendanceMonths as $month)
+                                    <option value="{{ $month['value'] }}" data-max-day="{{ $month['max_day'] }}" {{ $attendanceMonth === $month['value'] ? 'selected' : '' }}>
+                                        {{ $month['label'] }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <label for="attendance_day" class="sr-only">Day</label>
+                            <select id="attendance_day" name="attendance_day" class="bg-gray-50 border border-gray-200 text-xs font-semibold rounded-xl px-3 py-2 cursor-pointer">
+                                @for($day = 1; $day <= $attendanceMaxDay; $day++)
+                                    <option value="{{ $day }}" {{ $attendanceDay === $day ? 'selected' : '' }}>{{ sprintf('%02d', $day) }}</option>
+                                @endfor
+                            </select>
+                            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-xl">
+                                View
+                            </button>
+                        </form>
+                    @endrole
+
                     <button onclick="window.print()" class="bg-gray-800 hover:bg-gray-900 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm transition cursor-pointer">
                         🖨️ Print Hours Summary
                     </button>
@@ -197,6 +258,9 @@
                         </div>
                     @else
                         <form method="GET" action="{{ route('ojt.dashboard') }}">
+                            @role('admin')
+                                <input type="hidden" name="attendance_date" value="{{ $attendanceDate }}">
+                            @endrole
                             <select name="department_id" onchange="this.form.submit()" class="bg-gray-50 border border-gray-200 text-xs font-semibold rounded-xl px-3 py-2 cursor-pointer">
                                 <option value="">🏢 All Departments</option>
                                 @foreach($departments as $dept)
@@ -223,7 +287,7 @@
                             <th class="py-4 px-3">AM OUT</th>
                             <th class="py-4 px-3">PM IN</th>
                             <th class="py-4 px-3">PM OUT</th>
-                            <th class="py-4 px-4 font-bold text-emerald-700">Today's Hrs</th>
+                            <th class="py-4 px-4 font-bold text-emerald-700">Selected Day Hrs</th>
                             <th class="py-4 px-4 font-bold text-indigo-700">Monthly Total</th>
                             <th class="py-4 px-4 font-bold text-violet-700">Rendered / Required</th>
                             <th class="py-4 px-6 text-center no-print">Actions</th>
@@ -298,11 +362,18 @@
                                         </button>
                                     @endif
 
-                                    @if(auth()->user()->hasAnyRole(['admin', 'it_staff']) && $student->log_id)
-                                        <button onclick="openEditModal(@js($student), @js(route('ojt.update-log', $student->log_id)))"
-                                                class="px-3 py-1.5 bg-amber-50 text-amber-700 hover:bg-amber-100 font-bold rounded-xl text-xs flex items-center gap-1 transition shadow-sm border border-amber-200">
-                                            ✏️ Edit
-                                        </button>
+                                    @role('admin')
+                                        @if($student->log_id)
+                                            <button onclick="openEditModal(@js($student), @js(route('ojt.update-log', $student->log_id)), @js($attendanceMonth), @js($attendanceDay))"
+                                                    class="px-3 py-1.5 bg-amber-50 text-amber-700 hover:bg-amber-100 font-bold rounded-xl text-xs flex items-center gap-1 transition shadow-sm border border-amber-200">
+                                                ✏️ Edit
+                                            </button>
+                                        @else
+                                            <button onclick="openCreateModal(@js($student), @js(route('ojt.create-log', $student->id)), @js($attendanceDate), @js($attendanceMonth), @js($attendanceDay))"
+                                                    class="px-3 py-1.5 bg-amber-50 text-amber-700 hover:bg-amber-100 font-bold rounded-xl text-xs flex items-center gap-1 transition shadow-sm border border-amber-200">
+                                                ✏️ Add Attendance
+                                            </button>
+                                        @endif
                                     @endif
 
                                     {{-- Print Daily Hours --}}
@@ -334,7 +405,7 @@
 </div>
 
 {{-- 📸 Modal 1: OJT Intern Clock In / Attendance Modal --}}
-@if(!auth()->user()->hasAnyRole(['supervisor', 'ojt_supervisor']) && (auth()->user()->hasRole('ojt') || auth()->user()->is_ojt || auth()->user()->hasAnyRole(['admin', 'it_staff'])))
+@if($attendanceDate === $today && !auth()->user()->hasAnyRole(['supervisor', 'ojt_supervisor']) && (auth()->user()->hasRole('ojt') || auth()->user()->is_ojt || auth()->user()->hasAnyRole(['admin', 'it_staff'])))
 <div id="checkinModal" onclick="if(event.target === this) toggleModal('checkinModal', false)" class="fixed inset-0 z-50 hidden items-start justify-center overflow-y-auto bg-black/60 p-2 sm:items-center sm:p-4">
     <div role="dialog" aria-modal="true" aria-labelledby="checkinModalTitle" class="relative my-auto max-h-[calc(100dvh-1rem)] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-6">
         <button type="button" aria-label="Close attendance form" onclick="toggleModal('checkinModal', false)" class="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-800">✕</button>
@@ -480,17 +551,41 @@
     </div>
 </div>
 
-{{-- Modal 3: Admin/IT-Staff Attendance Edit Modal --}}
-@if(auth()->user()->hasAnyRole(['admin', 'it_staff']))
+{{-- Modal 3: Admin Attendance Edit Modal --}}
+@role('admin')
 <div id="editAttendanceModal" onclick="if(event.target === this) toggleModal('editAttendanceModal', false)" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-6 shadow-2xl relative">
         <button onclick="toggleModal('editAttendanceModal', false)" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 font-bold cursor-pointer">✕</button>
         <h3 class="text-lg font-bold text-gray-900 mb-1">✏ Edit Attendance Record</h3>
         <p id="editStudentTitle" class="text-xs text-gray-500 mb-4"></p>
 
+        <form id="editAttendanceDateForm" method="GET" action="{{ route('ojt.dashboard') }}" class="mb-4 rounded-xl border border-emerald-100 bg-emerald-50 p-3">
+            @if($selectedDept)
+                <input type="hidden" name="department_id" value="{{ $selectedDept }}">
+            @endif
+            <input type="hidden" name="edit_user_id" id="edit_user_id">
+            <label for="edit_attendance_month" class="mb-2 block text-xs font-bold text-gray-700">Choose month and date to edit</label>
+            <div class="grid grid-cols-2 gap-2">
+                <select id="edit_attendance_month" name="attendance_month" class="w-full rounded-lg border border-gray-300 bg-white p-2 text-xs">
+                    @foreach($attendanceMonths as $month)
+                        <option value="{{ $month['value'] }}" data-max-day="{{ $month['max_day'] }}">{{ $month['label'] }}</option>
+                    @endforeach
+                </select>
+                <select id="edit_attendance_day" name="attendance_day" aria-label="Attendance day" class="w-full rounded-lg border border-gray-300 bg-white p-2 text-xs">
+                    @for($day = 1; $day <= $attendanceMaxDay; $day++)
+                        <option value="{{ $day }}">{{ sprintf('%02d', $day) }}</option>
+                    @endfor
+                </select>
+            </div>
+            <button type="submit" class="mt-2 w-full rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700">
+                Load Selected Date
+            </button>
+        </form>
+
         <form id="editAttendanceForm" method="POST" action="" class="space-y-3">
             @csrf
-            @method('PUT')
+            <input type="hidden" name="_method" id="edit_method" value="PUT">
+            <input type="hidden" name="attendance_date" id="edit_attendance_date">
 
             <div class="grid grid-cols-2 gap-3">
                 <div>
@@ -522,11 +617,20 @@
         </form>
     </div>
 </div>
-@endif
+@endrole
 
 <script>
     function toggleModal(id, show) {
         document.getElementById(id)?.classList.toggle('hidden', !show);
+    }
+
+    function toggleAttendanceList(listId, button) {
+        const list = document.getElementById(listId);
+        const isOpening = list.hidden;
+
+        list.hidden = !isOpening;
+        button.setAttribute('aria-expanded', String(isOpening));
+        button.textContent = isOpening ? 'Hide list' : 'View list';
     }
 
     function viewImage(url, name) {
@@ -536,9 +640,20 @@
         toggleModal('imageViewerModal', true);
     }
 
-    function openEditModal(student, updateUrl) {
+    function setEditDate(month, day) {
+        const monthSelect = document.getElementById('edit_attendance_month');
+        const daySelect = document.getElementById('edit_attendance_day');
+        monthSelect.value = month;
+        updateDayOptions(monthSelect, daySelect, day);
+    }
+
+    function openEditModal(student, updateUrl, attendanceMonth, attendanceDay) {
         document.getElementById('editStudentTitle').textContent = 'Updating log for: ' + student.name;
         document.getElementById('editAttendanceForm').action = updateUrl;
+        document.getElementById('edit_user_id').value = student.id;
+        setEditDate(attendanceMonth, attendanceDay);
+        document.getElementById('edit_method').value = 'PUT';
+        document.getElementById('edit_attendance_date').value = '';
         document.getElementById('edit_am_in').value = student.raw_am_in ?? '';
         document.getElementById('edit_am_out').value = student.raw_am_out ?? '';
         document.getElementById('edit_pm_in').value = student.raw_pm_in ?? '';
@@ -546,6 +661,63 @@
         document.getElementById('edit_status').value = student.status ?? 'AM Checked In';
         toggleModal('editAttendanceModal', true);
     }
+
+    function openCreateModal(student, createUrl, attendanceDate, attendanceMonth, attendanceDay) {
+        document.getElementById('editStudentTitle').textContent = 'Adding attendance for: ' + student.name;
+        document.getElementById('editAttendanceForm').action = createUrl;
+        document.getElementById('edit_user_id').value = student.id;
+        setEditDate(attendanceMonth, attendanceDay);
+        document.getElementById('edit_method').value = '';
+        document.getElementById('edit_attendance_date').value = attendanceDate;
+        document.getElementById('edit_am_in').value = '';
+        document.getElementById('edit_am_out').value = '';
+        document.getElementById('edit_pm_in').value = '';
+        document.getElementById('edit_pm_out').value = '';
+        document.getElementById('edit_status').value = 'Not Checked In';
+        toggleModal('editAttendanceModal', true);
+    }
+
+    function updateDayOptions(monthSelect, daySelect, preferredDay) {
+        const maximumDay = Number(monthSelect.selectedOptions[0].dataset.maxDay);
+        const selectedDay = Math.min(Number(preferredDay || daySelect.value), maximumDay);
+
+        daySelect.innerHTML = '';
+        for (let day = 1; day <= maximumDay; day++) {
+            const option = document.createElement('option');
+            option.value = day;
+            option.textContent = String(day).padStart(2, '0');
+            option.selected = day === selectedDay;
+            daySelect.appendChild(option);
+        }
+    }
+
+    document.getElementById('attendance_month')?.addEventListener('change', function () {
+        updateDayOptions(this, document.getElementById('attendance_day'));
+    });
+    document.getElementById('edit_attendance_month')?.addEventListener('change', function () {
+        updateDayOptions(this, document.getElementById('edit_attendance_day'));
+    });
+
+    @if($editingStudent)
+        document.addEventListener('DOMContentLoaded', function () {
+            @if($editingStudent->log_id)
+                openEditModal(
+                    @js($editingStudent),
+                    @js(route('ojt.update-log', $editingStudent->log_id)),
+                    @js($attendanceMonth),
+                    @js($attendanceDay)
+                );
+            @else
+                openCreateModal(
+                    @js($editingStudent),
+                    @js(route('ojt.create-log', $editingStudent->id)),
+                    @js($attendanceDate),
+                    @js($attendanceMonth),
+                    @js($attendanceDay)
+                );
+            @endif
+        });
+    @endif
 
     function previewModalPhoto(event) {
         const file = event.target.files[0];
