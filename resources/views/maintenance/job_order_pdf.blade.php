@@ -10,14 +10,16 @@
         /* Header Table */
         .header-table { width: 100%; border-collapse: collapse; margin-bottom: 7px; }
         .header-table td { border: 1px solid #000; padding: 3px; vertical-align: middle; }
-        .logo-box { width: 120px; text-align: center; white-space: nowrap; }
-        .logo { width: 50px; height: auto; display: inline-block; margin: 0 2px; vertical-align: middle; }
-        .univ-text { font-size: 11px; font-weight: bold; text-align: center; text-transform: uppercase; }
-        .qms-text { font-size: 8px; text-align: center; font-weight: bold; text-transform: uppercase; }
-        .doc-details { width: 180px; font-size: 8px; }
+        .logo-box { width: 22%; text-align: center; white-space: nowrap; }
+        .logo { width: 58px; height: auto; display: inline-block; margin: 0 2px; vertical-align: middle; }
+        .univ-text { width: 43%; font-size: 14px; font-weight: bold; text-align: center; }
+        .qms-text { width: 43%; font-size: 9px; text-align: center; font-weight: bold; text-transform: uppercase; }
+        .header-center { width: 43%; text-align: center; vertical-align: middle; padding: 8px; }
+        .doc-label { width: 17%; font-size: 8px; }
+        .doc-value { width: 18%; font-size: 8px; text-align: center; }
 
         /* Information Section */
-        .info-section { width: 100%; margin-bottom: 7px; border: 1px solid #000; padding: 5px; box-sizing: border-box; }
+        .info-section { width: 100%; margin-bottom: 7px; padding: 2px 0; box-sizing: border-box; }
         .info-table { width: 100%; border-collapse: collapse; }
         .info-table td { border: none; padding: 2px 1px; font-size: 8px; vertical-align: bottom; }
         .info-label { font-weight: bold; text-transform: uppercase; white-space: nowrap; }
@@ -27,20 +29,21 @@
         .checklist-table { width: 100%; border-collapse: collapse; margin-top: 4px; }
         .checklist-table th, .checklist-table td { border: 1px solid #000; padding: 2px 3px; font-size: 8px; }
         .checklist-table th { background: #f2f2f2; text-transform: uppercase; text-align: center; font-weight: bold; }
-        .category-row { background: #e9ecef; font-weight: bold; text-align: left; font-size: 8.5px; padding-left: 4px; }
+        .category-row { background: transparent; font-weight: bold; text-align: left; font-size: 8.5px; padding-left: 4px; }
         
         .check-box { width: 11px; height: 11px; border: 1px solid #000; text-align: center; font-family: DejaVu Sans, sans-serif; }
         .checked { font-size: 9px; font-weight: bold; }
 
         /* Footer Signatures */
         .footer-table { width: 100%; border-collapse: collapse; margin-top: 7px; }
-        .footer-table td { border: 1px solid #000; padding: 5px; vertical-align: top; font-size: 8px; }
+        .footer-table td { border: none; padding: 5px; vertical-align: top; font-size: 8px; }
         .sig-container { text-align: center; margin-top: 18px; }
         .sig-line { border-top: 1px solid #000; width: 85%; margin: 0 auto 3px auto; }
         .sig-subtitle { font-size: 8.5px; color: #333; }
     </style>
 </head>
 <body>
+    @php $stored = json_decode($maintenance->description, true) ?? []; @endphp
 
     <table class="header-table">
         <tr>
@@ -64,20 +67,25 @@
                     <img src="data:image/png;base64,{{ $bpData }}" class="logo">
                 @endif
             </td>
-            <td class="univ-text">Kalinga State University</td>
-            <td class="doc-details"><strong>Doc. Ref No.:</strong> KSU-ICTO-QF-05</td>
+            <td rowspan="4" class="header-center">
+                <div style="font-size: 14px; font-weight: bold;">Kalinga State University</div>
+                <div style="font-size: 9px; font-weight: bold; text-transform: uppercase; margin: 8px 0;">INFORMATION AND COMMUNICATIONS<br>TECHNOLOGY OFFICE</div>
+                <div style="font-size: 11px;">Preventive Maintenance Form</div>
+            </td>
+            <td class="doc-label">Doc. Ref No.:</td>
+            <td class="doc-value">KSU-ICTO-QF-05</td>
         </tr>
         <tr>
-            <td class="qms-text">INFORMATION AND COMMUNICATIONS TECHNOLOGY OFFICE</td>
-            <td class="doc-details"><strong>Effectivity Date:</strong> March 24, 2026</td>
+            <td class="doc-label">Effectivity Date:</td>
+            <td class="doc-value">March 24, 2026</td>
         </tr>
         <tr>
-            <td class="qms-text" style="background:#f2f2f2; font-size: 11px;">PREVENTIVE MAINTENANCE FORM</td>
-            <td class="doc-details"><strong>Revision No.:</strong> 3.0</td>
+            <td class="doc-label">Revision No.:</td>
+            <td class="doc-value">3.0</td>
         </tr>
         <tr>
-            <td style="text-align: center; font-size: 8px; font-weight: bold;">ICT CENTER</td>
-            <td class="doc-details"><strong>Page No.:</strong> 1 of 1</td>
+            <td class="doc-label">Page No.:</td>
+            <td class="doc-value">1</td>
         </tr>
     </table>
 
@@ -108,17 +116,22 @@
         <thead>
             <tr>
                 <th rowspan="2" width="25">No.</th>
-                <th rowspan="2">Preventive Maintenance Task<br><span style="font-size:7.5px; font-weight:normal; text-transform:none;">Tasks to be performed by ICT In-charge</span></th>
-                <th colspan="2" width="160">Date and Year of Maintenance<br><span style="font-size:7.5px; font-weight:normal; text-transform:none;">(mm/dd/yyyy)</span></th>
+                <th rowspan="2" width="350">Preventive Maintenance Task<br><span style="font-size:7.5px; font-weight:normal; text-transform:none;">Tasks to be performed by ICT In-charge</span></th>
+                <th colspan="2" width="160">Date and Year of Maintenance</th>
             </tr>
             <tr>
-                <th width="80">Done</th>
-                <th width="80">Date Executed</th>
+                <th width="80">
+                    <div>{{ $stored['maintenance_date_primary'] ?? '' }}</div>
+                    <span style="font-size:7.5px; font-weight:normal;">(mm/dd/yyyy)</span>
+                </th>
+                <th width="80">
+                    <div>{{ $stored['maintenance_date_secondary'] ?? '' }}</div>
+                    <span style="font-size:7.5px; font-weight:normal;">(mm/dd/yyyy)</span>
+                </th>
             </tr>
         </thead>
         <tbody>
             @php
-                $stored = json_decode($maintenance->description, true);
                 $doneTasks = $stored['tasks'] ?? [];
                 
                 $tasks = [
@@ -145,6 +158,9 @@
                 ];
 
                 $globalIndex = 1;
+                $taskIndex = 0;
+                $performedPrimary = array_map('intval', $stored['performed_primary'] ?? $stored['performed'] ?? []);
+                $performedSecondary = array_map('intval', $stored['performed_secondary'] ?? []);
             @endphp
 
             @foreach($tasks as $category => $items)
@@ -157,17 +173,14 @@
                     @endif
                 <tr>
                     <td style="text-align: center;">{{ $globalIndex }}</td>
-                    <td>{{ $task }}</td>
-                    <td class="check-box">
-                        @if(in_array($task, $doneTasks))
-                            <span class="checked">✔</span>
-                        @endif
-                    </td>
-                    <td style="text-align: center;">
-                        {{ in_array($task, $doneTasks) && $maintenance->last_run_date ? $maintenance->last_run_date->format('m/d/Y') : '' }}
-                    </td>
+                    @php
+                        $savedTaskName = $doneTasks[$taskIndex] ?? $task;
+                    @endphp
+                        <td>{{ $savedTaskName }}</td>
+                        <td style="text-align:center; font-family: DejaVu Sans, sans-serif;">@if(in_array($taskIndex, $performedPrimary, true))&#9745;@else&#9744;@endif</td>
+                        <td style="text-align:center; font-family: DejaVu Sans, sans-serif;">@if(in_array($taskIndex, $performedSecondary, true))&#9745;@else&#9744;@endif</td>
                 </tr>
-                @php $globalIndex++; @endphp
+                @php $globalIndex++; $taskIndex++; @endphp
                 @endforeach
             @endforeach
             
@@ -185,36 +198,25 @@
                 <strong>Performed by:</strong>
                 <div class="sig-container">
                     <div class="sig-line"></div>
-                    <span style="font-weight: bold;">{{ $maintenance->assignees->pluck('name')->implode(', ') }}</span><br>
+                    <span style="font-weight:bold; text-transform:uppercase;">{{ $maintenance->assignees->pluck('name')->implode(', ') }}</span><br>
                     <span class="sig-subtitle">Signature over printed name, ICTO Staff/in-charge</span>
                 </div>
             </td>
-            <td style="width: 50%;">
-                <strong>USER ACKNOWLEDGEMENT:</strong>
-                <p style="font-size: 8.5px; margin: 5px 0 15px 0;">I, the undersigned, hereby acknowledge that the ICT Office has rendered & completed a service to my satisfaction.</p>
-                <table style="width: 100%; border: none;">
-                    <tr>
-                        <td style="border: none; padding: 0; width: 60%;">
-                            <div style="border-top: 1px solid #000; margin-right: 10px; margin-top: 15px; text-align: center;" class="sig-subtitle">Signature</div>
-                        </td>
-                        <td style="border: none; padding: 0; width: 40%;">
-                            <div style="border-top: 1px solid #000; margin-top: 15px; text-align: center;" class="sig-subtitle">Date</div>
-                        </td>
-                    </tr>
-                </table>
+            <td style="width: 50%; border: 1px solid #000;">
+                <strong>USER ACKNOWLEDGEMENT</strong>
+                <p style="font-size: 8.5px; margin: 5px 0 20px 0;">I, the undersigned, hereby acknowledge that the ICT Office has rendered &amp; completed a service to my satisfaction.</p>
+                <div style="font-size: 8px;">Signature: ____________________ Date: ____________________</div>
             </td>
         </tr>
         <tr>
-            <td colspan="2">
+            <td style="width: 50%; border: none;">
                 <strong>Confirmed by:</strong>
-                <div class="sig-container" style="margin-top: 25px;">
-                    <div class="sig-line" style="width: 42%;"></div>
-                    @if($maintenance->confirmed_by)
-                        <span style="font-weight: bold; text-transform: uppercase;">{{ $maintenance->confirmed_by }}</span><br>
-                    @endif
+                <div class="sig-container" style="margin-top: 18px; width: 90%;">
+                    <div class="sig-line" style="width: 100%;"></div>
                     <span class="sig-subtitle">Signature over printed name, ICTO Supervisor</span>
                 </div>
             </td>
+            <td style="width: 50%; border: none;"></td>
         </tr>
     </table>
 

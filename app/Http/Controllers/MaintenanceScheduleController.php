@@ -17,7 +17,8 @@ class MaintenanceScheduleController extends Controller
     public function index()
     {
         $schedules = MaintenanceSchedule::with('assignees')
-            ->orderBy('next_run_date', 'asc')
+            ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc')
             ->paginate(15);
         $completions = MaintenanceCompletion::latest('completed_at')
             ->paginate(15, ['*'], 'completed_page');
@@ -38,19 +39,34 @@ class MaintenanceScheduleController extends Controller
     {
         $staffIds = $this->getItPersonnel()->modelKeys();
 
+        $checklist = $request->input('checklist', []);
+
         $request->validate([
             'office_college' => 'required|string',
             'frequency' => 'required|string',
             'title' => 'required|string',
             'confirmed_by' => 'nullable|string|max:255',
             'last_run_date' => 'required|date',
+            'maintenance_date_primary' => 'nullable|string|max:10',
+            'maintenance_date_secondary' => 'nullable|string|max:10',
             'assigned_to' => 'required|array|min:1',
             'assigned_to.*' => ['required', 'integer', Rule::in($staffIds)],
+            'performed_primary' => 'nullable|array',
+            'performed_primary.*' => 'integer|min:0',
+            'performed_secondary' => 'nullable|array',
+            'performed_secondary.*' => 'integer|min:0',
         ]);
 
         $descriptionData = [
-            'tasks' => $request->input('checklist', []),
-            'remarks' => $request->input('remarks', '')
+            'tasks' => $checklist,
+            'performed_primary' => array_values(array_unique(array_map('intval', $request->input('performed_primary') ?? []))),
+            'performed_secondary' => array_values(array_unique(array_map('intval', $request->input('performed_secondary') ?? []))),
+            'maintenance_date_primary' => $request->input('maintenance_date_primary', ''),
+            'maintenance_date_secondary' => $request->input('maintenance_date_secondary', ''),
+            'remarks' => $request->input('remarks', ''),
+            'performed_signature' => $request->input('performed_signature', ''),
+            'ack_signature' => $request->input('ack_signature', ''),
+            'ack_date' => $request->input('ack_date', '')
         ];
 
         $schedule = new MaintenanceSchedule($request->all());
@@ -92,19 +108,34 @@ class MaintenanceScheduleController extends Controller
         $maintenance = MaintenanceSchedule::findOrFail($id);
         $staffIds = $this->getItPersonnel()->modelKeys();
 
+        $checklist = $request->input('checklist', []);
+
         $request->validate([
             'office_college' => 'required|string',
             'frequency' => 'required|string',
             'title' => 'required|string',
             'confirmed_by' => 'nullable|string|max:255',
             'last_run_date' => 'required|date',
+            'maintenance_date_primary' => 'nullable|string|max:10',
+            'maintenance_date_secondary' => 'nullable|string|max:10',
             'assigned_to' => 'required|array|min:1',
             'assigned_to.*' => ['required', 'integer', Rule::in($staffIds)],
+            'performed_primary' => 'nullable|array',
+            'performed_primary.*' => 'integer|min:0',
+            'performed_secondary' => 'nullable|array',
+            'performed_secondary.*' => 'integer|min:0',
         ]);
 
         $descriptionData = [
-            'tasks' => $request->input('checklist', []),
-            'remarks' => $request->input('remarks', '')
+            'tasks' => $checklist,
+            'performed_primary' => array_values(array_unique(array_map('intval', $request->input('performed_primary') ?? []))),
+            'performed_secondary' => array_values(array_unique(array_map('intval', $request->input('performed_secondary') ?? []))),
+            'maintenance_date_primary' => $request->input('maintenance_date_primary', ''),
+            'maintenance_date_secondary' => $request->input('maintenance_date_secondary', ''),
+            'remarks' => $request->input('remarks', ''),
+            'performed_signature' => $request->input('performed_signature', ''),
+            'ack_signature' => $request->input('ack_signature', ''),
+            'ack_date' => $request->input('ack_date', '')
         ];
 
         $maintenance->fill($request->all());

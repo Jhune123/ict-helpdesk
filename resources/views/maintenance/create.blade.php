@@ -4,15 +4,29 @@
 <style>
     /* Document Form Styling */
     .doc-wrapper { min-height: 100vh; background-color: #f8fafc; padding: 2rem 1rem; }
-    .doc-container { max-width: 850px; margin: 0 auto; background: #fff; padding: 40px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); font-family: Arial, sans-serif; font-size: 11px; line-height: 1.4; color: #000; }
+    .doc-container { max-width: 850px; margin: 0 auto; background: #fff; padding: 40px; font-family: Arial, sans-serif; font-size: 11px; line-height: 1.4; color: #000; }
     
     .doc-table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
     .doc-table th, .doc-table td { border: 1px solid #000; padding: 5px; }
     
     .header-table td { vertical-align: middle; }
-    .logo { width: 55px; height: auto; display: inline-block; margin: 0 3px; vertical-align: middle; }
+    .logo { width: 75px; height: auto; display: inline-block; margin: 0 3px; vertical-align: middle; }
     
     .info-box { border: 1px solid #000; padding: 10px; margin-bottom: 15px; }
+    .reference-info { width: 100%; border-collapse: collapse; margin: 4px 0 10px 0; }
+    .reference-info td { border: none; padding: 2px 3px 2px 0; vertical-align: bottom; }
+    .reference-info .doc-input { height: 16px; padding: 0 3px; border-bottom: 1px solid #000; }
+    .reference-info select.doc-input { height: 18px; border: none; border-bottom: 1px solid #000; }
+    .checklist-exact { table-layout: fixed; margin-bottom: 8px; }
+    .checklist-exact th, .checklist-exact td { padding: 2px 4px; height: 18px; }
+    .checklist-exact tbody td { font-size: 10.5px; }
+    .checklist-exact .task-name { border: none; height: 16px; padding: 0; }
+    .checklist-exact .category-row td { background: transparent; height: 19px; }
+    .task-check { display: flex; justify-content: center; align-items: center; position: relative; min-height: 14px; cursor: pointer; }
+    .task-check input { position: absolute; width: 14px; height: 14px; margin: 0; opacity: 0; }
+    .task-check-box { display: inline-block; width: 12px; height: 12px; border: 1px solid #000; line-height: 11px; text-align: center; font-size: 11px; }
+    .task-check input:checked + .task-check-box::after { content: '✓'; }
+    .task-check input:focus + .task-check-box { outline: 1px solid #2563eb; }
     
     /* Input field styling to mimic form blanks */
     .doc-input { border: none; border-bottom: 1px solid #000; width: 100%; outline: none; font-size: 11px; font-family: inherit; background: transparent; padding: 2px; }
@@ -49,7 +63,7 @@
             {{-- Header Layout --}}
             <table class="doc-table header-table">
                 <tr>
-                    <td rowspan="4" style="width: 140px; text-align: center; white-space: nowrap;">
+                    <td rowspan="4" style="width: 22%; text-align: center; white-space: nowrap;">
                         @if(file_exists(public_path('image/school-logo.jpg')))
                             <img src="{{ asset('image/school-logo.jpg') }}" class="logo" alt="KSU Logo">
                         @endif
@@ -57,32 +71,37 @@
                             <img src="{{ asset('image/Bagong-Pilipinas.png') }}" class="logo" alt="Bagong Pilipinas Logo">
                         @endif
                     </td>
-                    <td style="font-size: 14px; font-weight: bold; text-align: center; text-transform: uppercase;">Kalinga State University</td>
-                    <td style="width: 180px; font-size: 9px;"><strong>Doc. Ref No.:</strong> KSU-ICTO-QF-05</td>
+                    <td rowspan="4" style="width: 43%; text-align: center; vertical-align: middle; padding: 8px;">
+                        <div style="font-size: 14px; font-weight: bold;">Kalinga State University</div>
+                        <div style="font-size: 10px; font-weight: bold; text-transform: uppercase; margin: 8px 0;">INFORMATION AND COMMUNICATIONS<br>TECHNOLOGY OFFICE</div>
+                        <div style="font-size: 11px;">Preventive Maintenance Form</div>
+                    </td>
+                    <td style="width: 17%; font-size: 9px;">Doc. Ref No.:</td>
+                    <td style="width: 18%; font-size: 9px; text-align: center;">KSU-ICTO-QF-05</td>
                 </tr>
                 <tr>
-                    <td style="font-size: 10px; text-align: center; font-weight: bold; text-transform: uppercase;">INFORMATION AND COMMUNICATIONS TECHNOLOGY OFFICE</td>
-                    <td style="font-size: 9px;"><strong>Effectivity Date:</strong> March 24, 2026</td>
+                    <td style="font-size: 9px;">Effectivity Date:</td>
+                    <td style="font-size: 9px; text-align: center;">March 24, 2026</td>
                 </tr>
                 <tr>
-                    <td style="background:#f2f2f2; font-size: 11px; text-align: center; font-weight: bold; text-transform: uppercase;">Preventive Maintenance Form</td>
-                    <td style="font-size: 9px;"><strong>Revision No.:</strong> 3.0</td>
+                    <td style="font-size: 9px;">Revision No.:</td>
+                    <td style="font-size: 9px; text-align: center;">3.0</td>
                 </tr>
                 <tr>
-                    <td style="text-align: center; font-size: 9px; font-weight: bold;">ICT CENTER</td>
-                    <td style="font-size: 9px;"><strong>Page No.:</strong> 1 of 1</td>
+                    <td style="font-size: 9px;">Page No.:</td>
+                    <td style="font-size: 9px; text-align: center;">1</td>
                 </tr>
             </table>
 
             {{-- Document Info Inputs --}}
-            <div class="info-box">
-                <table style="width: 100%; border: none; border-collapse: collapse;">
+            <div>
+                <table class="reference-info">
                     <tr>
-                        <td style="width: 17%; padding: 6px 0;"><strong>Name of Office/College:</strong></td>
-                        <td style="width: 33%; padding: 6px 5px;"><input type="text" name="office_college" class="doc-input" required></td>
-                        <td style="width: 15%; padding: 6px 0; text-align: right;"><strong>Frequency:</strong></td>
-                        <td style="width: 35%; padding: 6px 0 6px 5px;">
-                            <select name="frequency" class="doc-input">
+                        <td style="width: 17%;"><strong>Name of Office/College:</strong></td>
+                        <td style="width: 38%;"><input type="text" name="office_college" class="doc-input" required></td>
+                        <td style="width: 10%;"><strong>Frequency:</strong></td>
+                        <td style="width: 35%;">
+                            <select name="frequency" class="doc-input" style="text-transform: uppercase;">
                                 <option value="daily">Daily</option>
                                 <option value="weekly">Weekly</option>
                                 <option value="monthly">Monthly</option>
@@ -93,17 +112,16 @@
                         </td>
                     </tr>
                     <tr>
-                        <td style="padding: 6px 0; vertical-align: top;"><strong>Name of ICT in charge:</strong></td>
-                        <td style="padding: 6px 5px; vertical-align: top;">
-                            <select name="assigned_to[]" multiple size="5" class="doc-select" required>
+                        <td><strong>Name of ICT in charge:</strong></td>
+                        <td>
+                            <select name="assigned_to[]" multiple size="1" class="doc-select" style="border: none; border-bottom: 1px solid #000; height: 18px;" required>
                                 @foreach($staff as $user)
                                     <option value="{{ $user->id }}" {{ in_array($user->id, (array) old('assigned_to', [])) ? 'selected' : '' }}>{{ $user->name }}</option>
                                 @endforeach
                             </select>
-                            <div class="no-print" style="font-size: 9px; color: #475569; margin-top: 4px;">Select one or more ICT personnel. Hold Ctrl (Windows) or Cmd (Mac) to choose multiple.</div>
                         </td>
-                        <td style="padding: 6px 0; text-align: right; vertical-align: top;"><strong>Devices/Brand & Model:</strong></td>
-                        <td style="padding: 6px 0 6px 5px; vertical-align: top;">
+                        <td><strong>Devices/Brand and Model:</strong></td>
+                        <td>
                             <div style="display: flex; gap: 8px;">
                                 <input type="text" name="title" placeholder="Brand / Title" class="doc-input" style="width: 50%;" required>
                                 <input type="text" name="device_model" placeholder="Model No." class="doc-input" style="width: 50%;">
@@ -111,30 +129,36 @@
                         </td>
                     </tr>
                     <tr>
-                        <td style="padding: 6px 0;"><strong>Property No.:</strong></td>
-                        <td style="padding: 6px 5px;"><input type="text" name="property_number" class="doc-input"></td>
-                        <td style="padding: 6px 0; text-align: right;"><strong>Serial No.:</strong></td>
-                        <td style="padding: 6px 0 6px 5px;"><input type="text" name="serial_number" class="doc-input"></td>
-                    </tr>
-                    <tr>
-                        <td colspan="2"></td>
-                        <td style="padding: 6px 0; text-align: right;"><strong>Date Performed:</strong></td>
-                        <td style="padding: 6px 0 6px 5px;"><input type="date" name="last_run_date" value="{{ date('Y-m-d') }}" class="doc-input" required></td>
+                        <td><strong>Property No.:</strong></td>
+                        <td><input type="text" name="property_number" class="doc-input"></td>
+                        <td><strong>Serial No.:</strong></td>
+                        <td><input type="text" name="serial_number" class="doc-input"></td>
                     </tr>
                 </table>
+                <input type="hidden" name="last_run_date" value="{{ date('Y-m-d') }}">
             </div>
 
             {{-- Checklist Table Layout --}}
-            <table class="doc-table">
+            <table class="doc-table checklist-exact">
                 <thead>
                     <tr style="background: #f2f2f2; text-align: center;">
-                        <th style="width: 6%;">No.</th>
-                        <th style="width: 64%;">
+                        <th rowspan="2" style="width: 8%;">No.</th>
+                            <th rowspan="2" style="width: 58%;">
                             Preventive Maintenance Task<br>
                             <span style="font-size: 8.5px; font-weight: normal; text-transform: none;">Tasks to be performed by ICT In-charge</span>
                         </th>
-                        <th style="width: 30%;">Done / Checked</th>
+                            <th colspan="2" style="width: 30%;">Date and Year of Maintenance</th>
                     </tr>
+                        <tr style="background: #f2f2f2; text-align: center;">
+                            <th style="width: 17%;">
+                                <input type="text" name="maintenance_date_primary" value="{{ old('maintenance_date_primary') }}" maxlength="10" aria-label="Primary maintenance date" style="width:100%; border:0; background:transparent; text-align:center; font:inherit; outline:none;">
+                                <span style="font-size: 8.5px; font-weight: normal;">(mm/dd/yyyy)</span>
+                            </th>
+                            <th style="width: 17%;">
+                                <input type="text" name="maintenance_date_secondary" value="{{ old('maintenance_date_secondary') }}" maxlength="10" aria-label="Secondary maintenance date" style="width:100%; border:0; background:transparent; text-align:center; font:inherit; outline:none;">
+                                <span style="font-size: 8.5px; font-weight: normal;">(mm/dd/yyyy)</span>
+                            </th>
+                        </tr>
                 </thead>
                 <tbody>
                     @php
@@ -161,13 +185,13 @@
                             ]
                         ];
                         $globalIndex = 1;
+                        $taskIndex = 0;
                     @endphp
 
                     @foreach($tasks as $category => $items)
-                        <tr style="background: #e9ecef;">
-                            <td colspan="3" style="padding: 4px 6px;">
+                        <tr class="category-row">
+                            <td colspan="4" style="padding: 4px 6px;">
                                 <strong>{{ $category }}</strong>
-                                <button type="button" onclick="toggleCat('{{ \Illuminate\Support\Str::slug($category) }}')" class="no-print" style="float: right; font-size: 9px; cursor: pointer; padding: 2px 6px; background: #fff; border: 1px solid #ccc; border-radius: 3px;">Select All</button>
                             </td>
                         </tr>
                         @foreach($items as $task)
@@ -177,18 +201,27 @@
                             <tr>
                                 <td style="text-align: center;">{{ $globalIndex }}</td>
                                 <td>
-                                    <label for="task_{{ $globalIndex }}" style="display: block; cursor: pointer; margin: 0; width: 100%;">{{ $task }}</label>
+                                    <input type="text" name="checklist[]" value="{{ $task }}" class="doc-input task-name" aria-label="Preventive maintenance task {{ $globalIndex }}">
                                 </td>
-                                <td style="text-align: center;">
-                                    <input type="checkbox" id="task_{{ $globalIndex }}" name="checklist[]" value="{{ $task }}" class="check-{{ \Illuminate\Support\Str::slug($category) }}" style="width: 14px; height: 14px; cursor: pointer; margin: 0;">
+                                <td>
+                                    <label class="task-check">
+                                        <input type="checkbox" name="performed_primary[]" value="{{ $taskIndex }}" class="check-{{ \Illuminate\Support\Str::slug($category) }}" {{ in_array((string) $taskIndex, (array) old('performed_primary', []), true) ? 'checked' : '' }} aria-label="Mark {{ $task }} performed in the first maintenance period">
+                                        <span class="task-check-box"></span>
+                                    </label>
+                                </td>
+                                <td>
+                                    <label class="task-check">
+                                        <input type="checkbox" name="performed_secondary[]" value="{{ $taskIndex }}" class="check-{{ \Illuminate\Support\Str::slug($category) }}" {{ in_array((string) $taskIndex, (array) old('performed_secondary', []), true) ? 'checked' : '' }} aria-label="Mark {{ $task }} performed in the second maintenance period">
+                                        <span class="task-check-box"></span>
+                                    </label>
                                 </td>
                             </tr>
-                            @php $globalIndex++; @endphp
+                            @php $globalIndex++; $taskIndex++; @endphp
                         @endforeach
                     @endforeach
                     
                     <tr>
-                        <td colspan="3" style="padding: 10px;">
+                        <td colspan="4" style="padding: 10px;">
                             <strong>Remarks:</strong>
                             <textarea name="remarks" rows="2" class="doc-input" style="border: none; border-bottom: 1px dotted #000; resize: none; margin-top: 5px;" placeholder="Enter any findings or issues here..."></textarea>
                         </td>
@@ -201,37 +234,23 @@
                 <tr>
                     <td style="width: 50%; vertical-align: top; padding-right: 20px; border: none;">
                         <strong>Performed by:</strong>
-                        <div style="margin-top: 35px; text-align: center;">
-                            <div style="border-top: 1px solid #000; width: 85%; margin: 0 auto 3px auto;"></div>
-                            <div id="performed-by-names" aria-live="polite" style="min-height: 14px; font-weight: bold; text-transform: uppercase;">
-                                Select ICT personnel above
-                            </div>
+                        <div style="margin-top: 18px; text-align: center;">
+                            <div style="border-top: 1px solid #000; width: 100%; margin: 0 auto 3px;"></div>
+                            <div id="performed-by-names" aria-live="polite" style="min-height: 14px; font-weight: bold; text-transform: uppercase;"></div>
                             <span style="font-size: 9.5px;">Signature over printed name, ICTO Staff/in-charge</span>
                         </div>
                     </td>
                     <td style="width: 50%; vertical-align: top; border: 1px solid #000; padding: 10px;">
                         <strong>USER ACKNOWLEDGEMENT</strong>
-                        <p style="font-size: 9px; margin: 5px 0 25px 0;">I, the undersigned, hereby acknowledge that the ICT Office has rendered & completed a service to my satisfaction.</p>
-                        <table style="width: 100%; border: none;">
-                            <tr>
-                                <td style="width: 60%; text-align: center; border: none; padding: 0;">
-                                    <div style="border-top: 1px solid #000; width: 85%; margin: 0 auto;"></div>
-                                    <span style="font-size: 9px;">Signature</span>
-                                </td>
-                                <td style="width: 40%; text-align: center; border: none; padding: 0;">
-                                    <div style="border-top: 1px solid #000; width: 85%; margin: 0 auto;"></div>
-                                    <span style="font-size: 9px;">Date</span>
-                                </td>
-                            </tr>
-                        </table>
+                        <p style="font-size: 9px; margin: 5px 0 20px 0;">I, the undersigned, hereby acknowledge that the ICT Office has rendered &amp; completed a service to my satisfaction.</p>
+                        <div style="font-size: 9px;">Signature: ____________________ Date: ____________________</div>
                     </td>
                 </tr>
                 <tr>
-                    <td colspan="2" style="padding-top: 25px; border: none;">
+                    <td colspan="2" style="padding-top: 10px; border: none;">
                         <strong>Confirmed by:</strong>
-                        <div style="margin-top: 35px; width: 45%;">
+                        <div style="margin-top: 18px; width: 45%;">
                             <div style="border-top: 1px solid #000; width: 100%; margin-bottom: 3px;"></div>
-                            <input type="text" name="confirmed_by" value="{{ old('confirmed_by') }}" maxlength="255" class="doc-input no-print" placeholder="Enter in-charge person's name" aria-label="Confirmed by name" style="text-align: center; text-transform: uppercase;">
                             <span style="font-size: 9.5px; display: block; text-align: center;">Signature over printed name, ICTO Supervisor</span>
                         </div>
                     </td>
@@ -252,11 +271,11 @@
     const performedByNames = document.getElementById('performed-by-names');
 
     function updatePerformedByNames() {
-        const names = Array.from(personnelSelect.selectedOptions, option => option.textContent.trim());
-        performedByNames.textContent = names.length ? names.join(', ') : 'Select ICT personnel above';
+        performedByNames.textContent = Array.from(personnelSelect.selectedOptions, option => option.textContent.trim()).join(', ');
     }
 
     personnelSelect.addEventListener('change', updatePerformedByNames);
     updatePerformedByNames();
+
 </script>
 @endsection

@@ -5,6 +5,16 @@
     $snapshot = $completion->snapshot;
     $details = json_decode($snapshot['description'] ?? '', true) ?? [];
     $assignees = collect($snapshot['assignees'] ?? []);
+    $tasks = $details['tasks'] ?? [];
+    if (array_key_exists('performed_primary', $details) || array_key_exists('performed_secondary', $details) || array_key_exists('performed', $details)) {
+        $performedTasks = array_unique(array_merge(
+            array_map('intval', $details['performed_primary'] ?? $details['performed'] ?? []),
+            array_map('intval', $details['performed_secondary'] ?? [])
+        ));
+        $tasks = array_values(array_filter($tasks, function ($task, $index) use ($performedTasks) {
+            return in_array((int) $index, $performedTasks, true);
+        }, ARRAY_FILTER_USE_BOTH));
+    }
 @endphp
 
 <div class="min-h-screen bg-slate-50 py-8 px-4 sm:px-6">
@@ -78,9 +88,9 @@
 
             <section>
                 <h2 class="text-lg font-extrabold text-slate-800 border-b border-slate-200 pb-2">Maintenance Checklist</h2>
-                @if(!empty($details['tasks']))
+                @if(!empty($tasks))
                     <ul class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        @foreach($details['tasks'] as $task)
+                        @foreach($tasks as $task)
                             <li class="flex items-start gap-2 text-sm text-slate-700">
                                 <span class="text-emerald-600 font-bold" aria-hidden="true">&#10003;</span>
                                 <span>{{ $task }}</span>

@@ -4,6 +4,8 @@
 @php
     $stored = json_decode($maintenance->description, true);
     $activeTasks = $stored['tasks'] ?? [];
+    $performedPrimary = array_map('intval', $stored['performed_primary'] ?? $stored['performed'] ?? []);
+    $performedSecondary = array_map('intval', $stored['performed_secondary'] ?? []);
     $remarks = $stored['remarks'] ?? '';
 @endphp
 
@@ -75,15 +77,26 @@
                     </div>
                 </div>
 
-                {{-- Date Performed --}}
-                <div class="mb-8 w-full md:w-1/2">
-                    <label class="block text-sm font-bold text-slate-700 mb-1">Date Performed / Scheduled:</label>
-                    <input type="date" name="last_run_date" value="{{ $maintenance->last_run_date->format('Y-m-d') }}" class="w-full rounded-xl border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" required>
-                </div>
+                <input type="hidden" name="last_run_date" value="{{ $maintenance->last_run_date->format('Y-m-d') }}">
 
                 <div class="mb-8 w-full md:w-1/2">
                     <label for="confirmed_by" class="block text-sm font-bold text-slate-700 mb-1">Confirmed by:</label>
                     <input id="confirmed_by" type="text" name="confirmed_by" value="{{ old('confirmed_by', $maintenance->confirmed_by) }}" class="w-full rounded-xl border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" maxlength="255" placeholder="Enter in-charge person's name">
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">Performed by Signature</label>
+                        <input type="text" name="performed_signature" value="{{ $stored['performed_signature'] ?? '' }}" class="w-full rounded-xl border-slate-300 shadow-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">User Signature</label>
+                        <input type="text" name="ack_signature" value="{{ $stored['ack_signature'] ?? '' }}" class="w-full rounded-xl border-slate-300 shadow-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">Acknowledgement Date</label>
+                        <input type="text" name="ack_date" value="{{ $stored['ack_date'] ?? '' }}" maxlength="10" placeholder="mm/dd/yyyy" class="w-full rounded-xl border-slate-300 shadow-sm">
+                    </div>
                 </div>
 
                 {{-- Checklist Header --}}
@@ -91,17 +104,32 @@
                     <span class="bg-blue-600 w-2 h-5 rounded mr-2 block"></span>
                     Task Checklist
                 </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">Primary Maintenance Date (above mm/dd/yyyy)</label>
+                        <input type="text" name="maintenance_date_primary" value="{{ $stored['maintenance_date_primary'] ?? '' }}" maxlength="10" class="w-full rounded-lg border-slate-300">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">Secondary Maintenance Date (above mm/dd/yyyy)</label>
+                        <input type="text" name="maintenance_date_secondary" value="{{ $stored['maintenance_date_secondary'] ?? '' }}" maxlength="10" class="w-full rounded-lg border-slate-300">
+                    </div>
+                </div>
                 
                 @php
                 // Exact matching KSU-ICTO task list from create.blade.php
                 $categories = [
                     'sw' => ['label' => 'SOFTWARE APPLICATION', 'tasks' => ['Empty the Recycle Bin', 'Delete .temp files', 'Delete the files that begin with a tilde', 'Delete the .check files, and switch the file', 'Run Scandisk and defrag the drive as needed', 'Check browser history and cache files', 'Clean out Windows temporary Internet files', 'Confirm that backups are already done', 'Update drivers as needed', 'Check the Operating system and Applications', 'Update the anti-virus software if needed']],
-                    'hw' => ['label' => 'HARDWARE', 'tasks' => ['Check cable connections', 'Check the power sources', 'Clean the Mouse', 'Clean the Keyboard', 'Clean the Screen/ Monitor', 'Clean the CD/DVD -ROM Drive', 'Check the Fan', 'Check the Network Hardware']],
-                    'ot' => ['label' => 'OTHER DEVICES', 'tasks' => ['Check Nozzle', 'Check Head Cleaning', 'Check Power Flush Ink', 'Check ink waste pad', 'Check ink level/ toner', 'Clean Projector headlamp', 'Check projector power sources and cable', 'Check projector fan', 'Check network switches cable port', 'Check network cable crimp head (rj45 etc.)', 'Check network switches fan', 'Check network switches power sources', 'Check access point (AP) port connection', 'Check access point (AP) cable crimp head', 'Check the router cable port', 'Check router crimp head (rj45 and etc.)', 'Check network radio antenna UTP cable', 'Check network radio antenna alignment']]
+                    'hw' => ['label' => 'HARDWARE', 'tasks' => ['Check cable connections', 'Check the power sources', 'Clean the mouse', 'Clean the keyboard', 'Clean the screen/monitor', 'Clean the CD/DVD -ROM Drive', 'Check the fan', 'Check the network hardware']],
+                    'ot' => ['label' => 'OTHER DEVICES', 'tasks' => ['Check nozzle', 'Check head cleaning', 'Check power flush ink', 'Check ink waste pad', 'Check ink level/toner', 'Clean Projector headlamp', 'Check projector power sources and cable', 'Check projector fan', 'Check network switches, cable port', 'Check network cable crimp head (rj45 etc.)', 'Check network switches fan', 'Check network switches, power sources', 'Check access point (AP) port connection', 'Check access point (AP) cable crimp head', 'Check the router cable port', 'Check router crimp head (rj45 and etc.)', 'Check network radio antenna UTP cable', 'Check network radio antenna alignment']]
                 ];
                 @endphp
-
+                @php $taskOffset = 0; @endphp
                 {{-- Checklist Iteration --}}
+                <div class="grid grid-cols-3 gap-3 mb-2 text-xs font-bold text-slate-600">
+                    <span>Preventive Maintenance Task</span>
+                    <span class="text-center">First Maintenance Date</span>
+                    <span class="text-center">Second Maintenance Date</span>
+                </div>
                 @foreach($categories as $id => $cat)
                 <div class="mb-6 bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
                     <div class="bg-slate-50 px-4 py-3 flex justify-between items-center border-b border-slate-200">
@@ -110,14 +138,28 @@
                             SELECT ALL
                         </button>
                     </div>
-                    <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-3 bg-white">
+                    <div class="p-5 space-y-3 bg-white">
                         @foreach($cat['tasks'] as $task)
-                        <label class="flex items-start space-x-3 text-sm text-slate-600 cursor-pointer hover:bg-slate-50 p-1.5 rounded transition">
-                            <input type="checkbox" name="checklist[]" value="{{ $task }}" 
-                                {{ in_array($task, $activeTasks) ? 'checked' : '' }}
-                                class="check-{{$id}} mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 shadow-sm">
-                            <span class="leading-tight">{{ $task }}</span>
-                        </label>
+                        @php
+                            $savedTaskName = $activeTasks[$taskOffset] ?? $task;
+                        @endphp
+                        <div class="grid grid-cols-3 gap-3 items-center">
+                            <input type="text" name="checklist[]" value="{{ $savedTaskName }}"
+                                class="w-full rounded-lg border-slate-300 text-sm">
+                            <label class="flex justify-center">
+                                <input type="checkbox" name="performed_primary[]" value="{{ $taskOffset }}"
+                                    class="check-{{ $id }} rounded border-slate-300 text-blue-600"
+                                    {{ in_array($taskOffset, $performedPrimary, true) ? 'checked' : '' }}
+                                    aria-label="Mark {{ $savedTaskName }} performed in the first maintenance period">
+                            </label>
+                            <label class="flex justify-center">
+                                <input type="checkbox" name="performed_secondary[]" value="{{ $taskOffset }}"
+                                    class="check-{{ $id }} rounded border-slate-300 text-blue-600"
+                                    {{ in_array($taskOffset, $performedSecondary, true) ? 'checked' : '' }}
+                                    aria-label="Mark {{ $savedTaskName }} performed in the second maintenance period">
+                            </label>
+                        </div>
+                        @php $taskOffset++; @endphp
                         @endforeach
                     </div>
                 </div>

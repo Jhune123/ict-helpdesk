@@ -4,7 +4,11 @@
 @php
     $data = json_decode($maintenance->description, true);
     $tasks = $data['tasks'] ?? [];
+    $performedPrimary = array_map('intval', $data['performed_primary'] ?? $data['performed'] ?? []);
+    $performedSecondary = array_map('intval', $data['performed_secondary'] ?? []);
     $remarks = $data['remarks'] ?? 'No specific remarks or findings provided.';
+    $maintenanceDatePrimary = $data['maintenance_date_primary'] ?? '';
+    $maintenanceDateSecondary = $data['maintenance_date_secondary'] ?? '';
     
     // Formatting assigned staff into a comma-separated string for the printed line
     $assigned_names = $maintenance->assignees ? implode(', ', $maintenance->assignees->pluck('name')->toArray()) : 'Unassigned';
@@ -13,13 +17,13 @@
 <style>
     /* Document View Styling */
     .doc-wrapper { min-height: 100vh; background-color: #f8fafc; padding: 2rem 1rem; }
-    .doc-container { max-width: 850px; margin: 0 auto; background: #fff; padding: 40px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); font-family: Arial, sans-serif; font-size: 11px; line-height: 1.4; color: #000; }
+    .doc-container { max-width: 850px; margin: 0 auto; background: #fff; padding: 40px; font-family: Arial, sans-serif; font-size: 11px; line-height: 1.4; color: #000; }
     
     .doc-table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
     .doc-table th, .doc-table td { border: 1px solid #000; padding: 5px; }
     
     .header-table td { vertical-align: middle; }
-    .logo { width: 55px; height: auto; display: inline-block; margin: 0 3px; vertical-align: middle; }
+    .logo { width: 75px; height: auto; display: inline-block; margin: 0 3px; vertical-align: middle; }
     
     .info-box { border: 1px solid #000; padding: 10px; margin-bottom: 15px; }
     
@@ -61,7 +65,7 @@
         {{-- Header Layout --}}
         <table class="doc-table header-table">
             <tr>
-                <td rowspan="4" style="width: 140px; text-align: center; white-space: nowrap;">
+                <td rowspan="4" style="width: 22%; text-align: center; white-space: nowrap;">
                     @if(file_exists(public_path('image/school-logo.jpg')))
                         <img src="{{ asset('image/school-logo.jpg') }}" class="logo" alt="KSU Logo">
                     @endif
@@ -69,25 +73,30 @@
                         <img src="{{ asset('image/Bagong-Pilipinas.png') }}" class="logo" alt="Bagong Pilipinas Logo">
                     @endif
                 </td>
-                <td style="font-size: 14px; font-weight: bold; text-align: center; text-transform: uppercase;">Kalinga State University</td>
-                <td style="width: 180px; font-size: 9px;"><strong>Doc. Ref No.:</strong> KSU-ICTO-QF-05</td>
+                <td rowspan="4" style="width: 43%; text-align: center; vertical-align: middle; padding: 8px;">
+                    <div style="font-size: 14px; font-weight: bold;">Kalinga State University</div>
+                    <div style="font-size: 10px; font-weight: bold; text-transform: uppercase; margin: 8px 0;">INFORMATION AND COMMUNICATIONS<br>TECHNOLOGY OFFICE</div>
+                    <div style="font-size: 11px;">Preventive Maintenance Form</div>
+                </td>
+                <td style="width: 17%; font-size: 9px;">Doc. Ref No.:</td>
+                <td style="width: 18%; font-size: 9px; text-align: center;">KSU-ICTO-QF-05</td>
             </tr>
             <tr>
-                <td style="font-size: 10px; text-align: center; font-weight: bold; text-transform: uppercase;">INFORMATION AND COMMUNICATIONS TECHNOLOGY OFFICE</td>
-                <td style="font-size: 9px;"><strong>Effectivity Date:</strong> March 24, 2026</td>
+                <td style="font-size: 9px;">Effectivity Date:</td>
+                <td style="font-size: 9px; text-align: center;">March 24, 2026</td>
             </tr>
             <tr>
-                <td style="background:#f2f2f2; font-size: 11px; text-align: center; font-weight: bold; text-transform: uppercase;">Preventive Maintenance Form</td>
-                <td style="font-size: 9px;"><strong>Revision No.:</strong> 3.0</td>
+                <td style="font-size: 9px;">Revision No.:</td>
+                <td style="font-size: 9px; text-align: center;">3.0</td>
             </tr>
             <tr>
-                <td style="text-align: center; font-size: 9px; font-weight: bold;">ICT CENTER</td>
-                <td style="font-size: 9px;"><strong>Page No.:</strong> 1 of 1</td>
+                <td style="font-size: 9px;">Page No.:</td>
+                <td style="font-size: 9px; text-align: center;">1</td>
             </tr>
         </table>
 
         {{-- Document Info Fields --}}
-        <div class="info-box">
+        <div>
             <table style="width: 100%; border: none; border-collapse: collapse;">
                 <tr>
                     <td style="width: 17%; padding: 6px 0;"><strong>Name of Office/College:</strong></td>
@@ -111,17 +120,6 @@
                     <td style="padding: 6px 0; text-align: right;"><strong>Serial No.:</strong></td>
                     <td style="padding: 6px 0 6px 5px;"><span class="doc-data">{{ $maintenance->serial_number ?: 'N/A' }}</span></td>
                 </tr>
-                <tr>
-                    <td colspan="2">
-                        <span class="no-print" style="font-size: 9px; color: #f59e0b; font-weight: bold;">Next Due: {{ $maintenance->next_run_date->format('M d, Y') }}</span>
-                    </td>
-                    <td style="padding: 6px 0; text-align: right;"><strong>Date Performed:</strong></td>
-                    <td style="padding: 6px 0 6px 5px;">
-                        <span class="doc-data">
-                            {{ $maintenance->last_run_date ? \Carbon\Carbon::parse($maintenance->last_run_date)->format('F d, Y') : 'N/A' }}
-                        </span>
-                    </td>
-                </tr>
             </table>
         </div>
 
@@ -129,12 +127,22 @@
         <table class="doc-table">
             <thead>
                 <tr style="background: #f2f2f2; text-align: center;">
-                    <th style="width: 6%;">No.</th>
-                    <th style="width: 64%;">
+                    <th rowspan="2" style="width: 8%;">No.</th>
+                    <th rowspan="2" style="width: 58%;">
                         Preventive Maintenance Task<br>
                         <span style="font-size: 8.5px; font-weight: normal; text-transform: none;">Tasks to be performed by ICT In-charge</span>
                     </th>
-                    <th style="width: 30%;">Done / Checked</th>
+                    <th colspan="2" style="width: 30%;">Date and Year of Maintenance</th>
+                </tr>
+                <tr style="background: #f2f2f2; text-align: center;">
+                    <th style="width: 17%;">
+                        <div style="font-size: 9px;">{{ $maintenanceDatePrimary }}</div>
+                        <span style="font-size: 8.5px; font-weight: normal;">(mm/dd/yyyy)</span>
+                    </th>
+                    <th style="width: 17%;">
+                        <div style="font-size: 9px;">{{ $maintenanceDateSecondary }}</div>
+                        <span style="font-size: 8.5px; font-weight: normal;">(mm/dd/yyyy)</span>
+                    </th>
                 </tr>
             </thead>
             <tbody>
@@ -162,11 +170,12 @@
                         ]
                     ];
                     $globalIndex = 1;
+                    $taskIndex = 0;
                 @endphp
 
                 @foreach($all_tasks as $category => $items)
-                    <tr style="background: #e9ecef;">
-                        <td colspan="3" style="padding: 4px 6px;">
+                    <tr class="category-row">
+                        <td colspan="4" style="padding: 4px 6px;">
                             <strong>{{ $category }}</strong>
                         </td>
                     </tr>
@@ -176,21 +185,20 @@
                         @endif
                         <tr>
                             <td style="text-align: center;">{{ $globalIndex }}</td>
-                            <td>{{ $task }}</td>
-                            <td style="text-align: center;">
-                                @if(in_array($task, $tasks))
-                                    <div class="check-box">&#10004;</div>
-                                @else
-                                    <div class="check-box" style="border-color: #ccc;"></div>
-                                @endif
+                            <td>{{ $tasks[$taskIndex] ?? $task }}</td>
+                            <td style="text-align:center;">
+                                <span style="display:inline-block; width:12px; height:12px; border:1px solid #000; vertical-align:middle; text-align:center; line-height:11px;">{{ in_array($taskIndex, $performedPrimary, true) ? '✓' : '' }}</span>
+                            </td>
+                            <td style="text-align:center;">
+                                <span style="display:inline-block; width:12px; height:12px; border:1px solid #000; vertical-align:middle; text-align:center; line-height:11px;">{{ in_array($taskIndex, $performedSecondary, true) ? '✓' : '' }}</span>
                             </td>
                         </tr>
-                        @php $globalIndex++; @endphp
+                        @php $globalIndex++; $taskIndex++; @endphp
                     @endforeach
                 @endforeach
                 
                 <tr>
-                    <td colspan="3" style="padding: 10px;">
+                    <td colspan="4" style="padding: 10px;">
                         <strong>Remarks:</strong>
                         <div style="border-bottom: 1px dotted #000; min-height: 40px; margin-top: 5px; font-style: italic; white-space: pre-line;">
                             {{ $remarks }}
@@ -205,38 +213,23 @@
             <tr>
                 <td style="width: 50%; vertical-align: top; padding-right: 20px; border: none;">
                     <strong>Performed by:</strong>
-                    <div style="margin-top: 35px; text-align: center;">
-                        <div style="border-top: 1px solid #000; width: 85%; margin: 0 auto 3px auto; font-weight: bold; text-transform: uppercase;">
-                            {{ $assigned_names !== 'Unassigned' ? $assigned_names : '' }}
-                        </div>
+                    <div style="margin-top: 18px; text-align: center;">
+                        <div style="border-top: 1px solid #000; width: 100%; margin: 0 auto 3px;"></div>
+                        <div style="min-height:14px; font-weight:bold; text-transform:uppercase;">{{ $assigned_names !== 'Unassigned' ? $assigned_names : '' }}</div>
                         <span style="font-size: 9.5px;">Signature over printed name, ICTO Staff/in-charge</span>
                     </div>
                 </td>
                 <td style="width: 50%; vertical-align: top; border: 1px solid #000; padding: 10px;">
                     <strong>USER ACKNOWLEDGEMENT</strong>
-                    <p style="font-size: 9px; margin: 5px 0 25px 0;">I, the undersigned, hereby acknowledge that the ICT Office has rendered & completed a service to my satisfaction.</p>
-                    <table style="width: 100%; border: none;">
-                        <tr>
-                            <td style="width: 60%; text-align: center; border: none; padding: 0;">
-                                <div style="border-top: 1px solid #000; width: 85%; margin: 0 auto;"></div>
-                                <span style="font-size: 9px;">Signature</span>
-                            </td>
-                            <td style="width: 40%; text-align: center; border: none; padding: 0;">
-                                <div style="border-top: 1px solid #000; width: 85%; margin: 0 auto;"></div>
-                                <span style="font-size: 9px;">Date</span>
-                            </td>
-                        </tr>
-                    </table>
+                    <p style="font-size: 9px; margin: 5px 0 20px 0;">I, the undersigned, hereby acknowledge that the ICT Office has rendered &amp; completed a service to my satisfaction.</p>
+                    <div style="font-size: 9px;">Signature: ____________________ Date: ____________________</div>
                 </td>
             </tr>
             <tr>
-                <td colspan="2" style="padding-top: 25px; border: none;">
+                <td colspan="2" style="padding-top: 10px; border: none;">
                     <strong>Confirmed by:</strong>
-                    <div style="margin-top: 35px; width: 45%;">
+                    <div style="margin-top: 18px; width: 45%;">
                         <div style="border-top: 1px solid #000; width: 100%; margin-bottom: 3px;"></div>
-                        @if($maintenance->confirmed_by)
-                            <div style="font-weight: bold; text-transform: uppercase; text-align: center;">{{ $maintenance->confirmed_by }}</div>
-                        @endif
                         <span style="font-size: 9.5px; display: block; text-align: center;">Signature over printed name, ICTO Supervisor</span>
                     </div>
                 </td>
