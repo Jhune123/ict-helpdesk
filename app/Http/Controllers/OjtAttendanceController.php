@@ -253,7 +253,7 @@ class OjtAttendanceController extends Controller
         $request->validate([
             'department_id' => 'required|exists:departments,id',
             'action_type' => 'required|in:am_in,am_out,pm_in,pm_out',
-            'proof_photo' => 'nullable|image|mimes:jpeg,jpg,png|max:10240',
+            'proof_photo' => 'required|image|mimes:jpeg,jpg,png|max:10240',
         ]);
 
         $user->update([

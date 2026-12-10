@@ -3,6 +3,8 @@
 use App\Models\Department;
 use App\Models\OjtAttendance;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
 
 function createOjtRoleUser(string $role, ?int $departmentId = null): User
@@ -27,61 +29,49 @@ test('supervisors cannot submit attendance logs', function () {
         ->assertForbidden();
 });
 
-test('an OJT login records the AM check-in once and displays it on the dashboard', function () {
-    \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2026-12-09 09:15:30', 'Asia/Manila'));
+test('an OJT can log in without being marked present before submitting proof photo', function () {
+    $intern = createOjtRoleUser('ojt');
 
-    try {
-        $intern = createOjtRoleUser('ojt');
+    $this->post('/login', [
+        'email' => $intern->email,
+        'password' => 'password',
+    ])->assertRedirect(route('ojt.dashboard', absolute: false));
 
-        $this->post('/login', [
-            'email' => $intern->email,
-            'password' => 'password',
-        ])->assertRedirect(route('ojt.dashboard', absolute: false));
-
-        $attendance = OjtAttendance::where('user_id', $intern->id)->firstOrFail();
-        expect($attendance->date->toDateString())->toBe('2026-12-09')
-            ->and($attendance->am_in)->toBe('09:15:30')
-            ->and($attendance->status)->toBe('AM Checked In');
-
-        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2026-12-09 10:45:00', 'Asia/Manila'));
-        $this->post('/login', [
-            'email' => $intern->email,
-            'password' => 'password',
-        ]);
-
-        $this->assertDatabaseHas('ojt_attendances', [
-            'id' => $attendance->id,
-            'am_in' => '09:15:30',
-            'status' => 'AM Checked In',
-        ]);
-
-        $this->get(route('ojt.dashboard'))
-            ->assertOk()
-            ->assertSee('AM Checked In');
-    } finally {
-        \Carbon\Carbon::setTestNow();
-    }
+    $this->assertAuthenticatedAs($intern);
+    $this->assertDatabaseCount('ojt_attendances', 0);
 });
 
-test('an OJT login after noon records PM IN without replacing an existing AM IN', function () {
-    \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2026-12-09 13:15:30', 'Asia/Manila'));
+test('an OJT attendance submission requires a proof photo', function () {
+    $department = Department::create(['name' => 'ICT']);
+    $intern = createOjtRoleUser('ojt', $department->id);
 
-    try {
-        $intern = createOjtRoleUser('ojt');
+    $this->actingAs($intern)
+        ->post(route('ojt.store-log'), [
+            'department_id' => $department->id,
+            'action_type' => 'am_in',
+        ])
+        ->assertSessionHasErrors('proof_photo');
 
-        $this->post('/login', [
-            'email' => $intern->email,
-            'password' => 'password',
-        ])->assertRedirect(route('ojt.dashboard', absolute: false));
+    $this->assertDatabaseCount('ojt_attendances', 0);
+});
 
-        expect(OjtAttendance::where('user_id', $intern->id)
-            ->whereDate('date', '2026-12-09')
-            ->where('pm_in', '13:15:30')
-            ->where('status', 'PM Checked In')
-            ->exists())->toBeTrue();
-    } finally {
-        \Carbon\Carbon::setTestNow();
-    }
+test('an OJT attendance submission stores the required proof photo', function () {
+    Storage::fake('public');
+    $department = Department::create(['name' => 'ICT']);
+    $intern = createOjtRoleUser('ojt', $department->id);
+
+    $this->actingAs($intern)
+        ->post(route('ojt.store-log'), [
+            'department_id' => $department->id,
+            'action_type' => 'am_in',
+            'proof_photo' => UploadedFile::fake()->image('proof.jpg'),
+        ])
+        ->assertSessionHasNoErrors();
+
+    $attendance = OjtAttendance::where('user_id', $intern->id)->firstOrFail();
+    expect($attendance->am_in)->not->toBeNull()
+        ->and($attendance->proof_photo)->not->toBeNull();
+    Storage::disk('public')->assertExists($attendance->proof_photo);
 });
 
 test('supervisor login does not create OJT attendance', function () {
