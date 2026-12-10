@@ -30,7 +30,7 @@
                 <p class="text-sm text-gray-500 mt-1" style="color: #6b7280; font-size: 0.875rem;">
                     ICTO Help Desk &amp; Support Portal — Kalinga State University
                 </p>
-                <p class="text-sm text-gray-600 mt-2">
+                <p class="text-xs italic text-gray-600 mt-2">
                     Need IT support? Log in to submit and track your service tickets
                 </p>
             </div>
