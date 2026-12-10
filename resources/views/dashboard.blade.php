@@ -36,7 +36,7 @@
             KSU ICTO-HELPDESK Management System
         </h1>
         <p class="text-lg sm:text-xl text-white mt-2 drop-shadow-sm font-medium">
-            Manage your IT requests efficiently
+            Fast, hassle-free IT support for the KSU community
         </p>
         <p class="text-lg sm:text-xl text-amber-300 mt-2 font-bold">
             {{ $currentDateTime->format('l, F d, Y') }}
