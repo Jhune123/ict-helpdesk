@@ -25,10 +25,13 @@
 
             <div class="text-center mb-6" style="text-align: center; margin-bottom: 20px;">
                 <h2 class="text-2xl font-bold text-gray-800" style="font-size: 1.5rem; font-weight: bold; color: #1f2937;">
-                    ICTO Help Desk
+                    KSU TechCare
                 </h2>
                 <p class="text-sm text-gray-500 mt-1" style="color: #6b7280; font-size: 0.875rem;">
-                    Kalinga State University
+                    ICTO Help Desk &amp; Support Portal — Kalinga State University
+                </p>
+                <p class="text-sm text-gray-600 mt-2">
+                    Need IT support? Log in to submit and track your service tickets
                 </p>
             </div>
 
@@ -96,7 +99,7 @@
                 </div>
 
                 <p class="mt-4 text-center text-xs text-gray-500" style="margin-top: 1rem; text-align: center; color: #6b7280; font-size: 0.75rem;">
-                    By using this service, you understood and agree to the
+                    By using this service, you understand and agree to the
                     <a href="https://ksu.edu.ph/privacy-policy/" class="underline text-indigo-600 hover:text-indigo-800" style="color: #4f46e5; text-decoration: underline;">
                         KSU Privacy Policy
                     </a>.
