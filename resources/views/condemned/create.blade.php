@@ -12,6 +12,12 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
+            {{-- Certification No --}}
+            <div>
+                <label class="block font-semibold mb-1">Certification No.:</label>
+                <input type="text" name="certification_no" value="{{ old('certification_no') }}" class="border rounded w-full p-2 @error('certification_no') border-red-500 @enderror">
+            </div>
+
             {{-- Property No --}}
             <div>
                 <label class="block font-semibold mb-1">Property No</label>
@@ -30,9 +36,9 @@
                 <input type="text" name="title" value="{{ old('title') }}" class="border rounded w-full p-2 @error('title') border-red-500 @enderror" required>
             </div>
 
-            {{-- Description --}}
+            {{-- Findings / Description / Remarks --}}
             <div class="md:col-span-2">
-                <label class="block font-semibold mb-1">Description / Remarks:</label>
+                <label class="block font-semibold mb-1">Findings/ Description/ Remarks:</label>
                 <textarea name="description" rows="3" class="border rounded w-full p-2">{{ old('description') }}</textarea>
             </div>
 

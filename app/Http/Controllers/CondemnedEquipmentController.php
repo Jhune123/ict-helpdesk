@@ -37,9 +37,11 @@ class CondemnedEquipmentController extends Controller
             $search = $request->search;
             $query->where(function($q) use ($search) {
                 $q->where('ticket_number', 'like', "%{$search}%")
+                  ->orWhere('certification_no', 'like', "%{$search}%")
                   ->orWhere('property_no', 'like', "%{$search}%")
                   ->orWhere('item_name', 'like', "%{$search}%")
                   ->orWhere('title', 'like', "%{$search}%")
+                  ->orWhere('findings', 'like', "%{$search}%")
                   ->orWhere('serial_no', 'like', "%{$search}%")
                   ->orWhere('client_name', 'like', "%{$search}%");
             });
@@ -67,6 +69,7 @@ class CondemnedEquipmentController extends Controller
         $this->authorizeAdminOrStaff();
 
         $validated = $request->validate([
+            'certification_no' => 'nullable|string|max:255',
             'property_no'    => 'required|string|max:255',
             'item_name'      => 'required|string|max:255',
             'title'          => 'required|string|max:255',
@@ -133,6 +136,7 @@ class CondemnedEquipmentController extends Controller
         $equipment = CondemnedEquipment::findOrFail($id);
 
         $validated = $request->validate([
+            'certification_no' => 'nullable|string|max:255',
             'property_no'    => 'required|string|max:255',
             'item_name'      => 'required|string|max:255',
             'title'          => 'required|string|max:255',
@@ -151,6 +155,10 @@ class CondemnedEquipmentController extends Controller
             'date_condemned' => 'nullable|date',
             'attachment'     => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:5120',
         ]);
+
+        if (array_key_exists('description', $validated)) {
+            $validated['findings'] = null;
+        }
 
         if ($request->hasFile('attachment')) {
             if ($equipment->attachment_path) {

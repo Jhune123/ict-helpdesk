@@ -4,49 +4,26 @@
     <meta charset="UTF-8">
     <title>Condemned Equipment Certification</title>
     <style>
-        @page { size: A4 portrait; margin: 10mm; }
-        body { font-family: Arial, sans-serif; font-size: 11px; line-height: 1.35; color: #000; }
-        
-        /* ISO Form Header Grid */
-        .iso-header { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
-        .iso-header td { border: 1px solid #000; padding: 5px; text-align: center; vertical-align: middle; }
-        
-        /* Logo Container Formatting */
+        @page { size: A4 portrait; margin: 12mm 15mm; }
+        body { font-family: Arial, sans-serif; font-size: 11px; line-height: 1.4; color: #000; }
+        .iso-header { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+        .iso-header td { border: 1px solid #000; padding: 4px; text-align: center; vertical-align: middle; }
         .logo-container { text-align: center; white-space: nowrap; padding: 4px !important; width: 24%; }
-        .header-logo { height: 40px; width: auto; display: inline-block; vertical-align: middle; margin: 0 3px; }
-        
-        /* Metadata Internal Layout Grid */
-        .meta-text-table { width: 100%; border-collapse: collapse; font-size: 9px; text-align: left; }
-        .meta-text-table td { border: 1px solid #000 !important; padding: 4px !important; vertical-align: middle; }
-        
-        .cert-title { text-align: center; font-size: 19px; font-weight: bold; margin: 15px 0 12px; letter-spacing: 1px; }
-        .cert-body { text-align: justify; font-size: 11px; line-height: 1.5; margin-bottom: 10px; }
-        
-        /* Printable Underline Fields Structure */
-        .underline { 
-            display: inline-block; 
-            border-bottom: 1px solid #000; 
-            text-align: center; 
-            font-weight: bold;
-            padding: 0 3px;
-            vertical-align: bottom;
-            text-indent: 0;
-        }
-        
-        .reason-box { 
-            margin: 6px 0 12px;
-            padding: 6px 0;
-            min-height: 45px;
-            border-bottom: 1px solid #000;
-            font-style: italic; 
-            font-size: 11px;
-            line-height: 1.45;
-        }
-        
-        /* Document Layout Signature Block Alignment */
-        .sig-table { width: 100%; margin-top: 14px; border-collapse: collapse; page-break-inside: avoid; }
-        .sig-table td { vertical-align: top; padding: 5px 0; }
-        .sig-line { border-bottom: 1px solid #000; text-align: center; font-weight: bold; margin-bottom: 2px; margin-top: 16px; font-size: 11px; min-height: 15px; }
+        .header-logo { height: 36px; width: auto; display: inline-block; vertical-align: middle; margin: 0 3px; }
+        .meta-text-table { width: 100%; border-collapse: collapse; font-size: 8px; text-align: left; }
+        .meta-text-table td { border: 1px solid #000 !important; padding: 3px !important; vertical-align: middle; }
+        .cert-number { text-align: left; font-size: 11px; margin: 8px 0 12px; }
+        .cert-title { text-align: center; font-size: 17px; font-weight: bold; line-height: 1.25; margin-bottom: 30px; }
+        .cert-body { text-align: justify; font-size: 11px; line-height: 1.55; margin: 0 0 14px; }
+        .underline { display: inline-block; border-bottom: 1px solid #000; text-align: center; font-weight: bold; padding: 0 3px; vertical-align: bottom; }
+        .findings-heading { font-weight: bold; margin: 0 0 4px; }
+        .findings-list { margin: 0 0 15px; padding-left: 24px; }
+        .findings-list li { padding: 3px 0; min-height: 16px; }
+        .date-line { margin-top: 16px; margin-bottom: 30px; }
+        .signature-table { width: 100%; margin-top: 0; border-collapse: collapse; page-break-inside: avoid; }
+        .signature-table td { width: 50%; vertical-align: top; padding: 5px 14px 8px 0; }
+        .signature-space { height: 30px; line-height: 30px; border-bottom: 1px solid #000; margin: 0 4px 4px; text-align: center; font-weight: bold; }
+        .signature-role { text-align: center; font-weight: bold; line-height: 1.3; }
     </style>
 </head>
 <body>
@@ -82,85 +59,72 @@
         </tr>
     </table>
 
-    <div style="font-size: 11px; margin-bottom: 8px;"><strong>Certification Number:</strong> {{ $condemnedEquipment->ticket_number ?? '____________________' }}</div>
-
-    <div class="cert-title">CERTIFICATION</div>
-
-    <div class="cert-body" style="text-indent: 0.5in;">
-        This is to certify that the 
-        <span class="underline" style="min-width: 250px;">
-            {{ $condemnedEquipment->equipment_type ?? '' }} 
-            @if(!empty($condemnedEquipment->brand_model))
-                ({{ $condemnedEquipment->brand_model }})
-            @endif
-        </span> 
-        with serial number 
-        <span class="underline" style="min-width: 180px;">{{ $condemnedEquipment->serial_no ?? '____________________' }}</span> 
-        issued to the 
-        <span class="underline" style="min-width: 250px;">{{ $condemnedEquipment->department ?? $condemnedEquipment->client_name }}</span> 
-        has undergone a series of troubleshooting.
+    <div class="cert-number">
+        <strong>Certification No.:</strong>
+        {{ $condemnedEquipment->certification_no ?: ($condemnedEquipment->ticket_number ?? '____________________') }}
     </div>
-
-    <div style="margin-top: 10px; font-size: 12px;"><strong><em>(Reason)</em></strong></div>
-    <div class="reason-box">
-        {{ $condemnedEquipment->description ?? '' }}
-    </div>
+    <div class="cert-title">CERTIFICATE OF EQUIPMENT CONDEMNATION</div>
 
     <div class="cert-body">
-        The ICT Office hereby certifies that the device is subject to condemnation/return to the supply office.
+        This is to certify that the
+        <span class="underline" style="min-width: 250px;">
+            {{ $condemnedEquipment->equipment_type ?? '' }}
+            @if(!empty($condemnedEquipment->brand_model)) ({{ $condemnedEquipment->brand_model }}) @endif
+        </span> 
+        with serial number
+        <span class="underline" style="min-width: 180px;">{{ $condemnedEquipment->serial_no ?: '' }}</span>
+        issued to the
+        <span class="underline" style="min-width: 220px;">{{ $condemnedEquipment->department ?: $condemnedEquipment->client_name }}</span>
+        has undergone a series of troubleshooting procedures conducted by the ICT Office.
     </div>
 
-    <div class="cert-body" style="margin-top: 8px;">
-        Issued on the 
-        <span class="underline" style="min-width: 40px;">{{ $condemnedEquipment->date_condemned ? $condemnedEquipment->date_condemned->format('d') : '_____' }}</span> 
-        day of 
-        <span class="underline" style="min-width: 140px;">{{ $condemnedEquipment->date_condemned ? $condemnedEquipment->date_condemned->format('F') : '______________' }}</span> 
-        @if($condemnedEquipment->date_condemned)
-            , <span class="underline" style="min-width: 50px;">{{ $condemnedEquipment->date_condemned->format('Y') }}</span>
-        @endif
+    @php
+        $findingsText = trim((string) $condemnedEquipment->findings_description);
+        $findingsLines = $findingsText === '' ? [] : preg_split('/\r\n|\r|\n/', $findingsText);
+        $findingsLines = array_values(array_filter($findingsLines, static fn ($line) => trim($line) !== ''));
+        $findingsLines = array_pad($findingsLines, max(2, count($findingsLines)), '');
+    @endphp
+    <div class="findings-heading">Findings:</div>
+    <ul class="findings-list">
+        @foreach($findingsLines as $finding)
+            <li>@if(trim($finding) !== ''){{ trim($finding) }}@else&nbsp;@endif</li>
+        @endforeach
+    </ul>
+
+    <div class="cert-body">
+        The ICT Office hereby certifies that the device is subject to condemnation and scheduled for disposal by the supply office.
+    </div>
+
+    <div class="cert-body date-line">
+        Issued on the <strong>{{ $condemnedEquipment->date_condemned ? $condemnedEquipment->date_condemned->format('d') : '____' }}</strong>
+        day of <strong>{{ $condemnedEquipment->date_condemned ? $condemnedEquipment->date_condemned->format('F') : '_________________' }}</strong>
+        {{ $condemnedEquipment->date_condemned ? $condemnedEquipment->date_condemned->format('Y') : '' }}
         at the KSU ICT Office, Bulanao, Tabuk City, Kalinga.
     </div>
 
-    <table class="sig-table">
+    <table class="signature-table">
         <tr>
-            <td style="width: 45%; padding-right: 5%; padding-bottom: 8px;">
+            <td>
                 <div>Prepared by:</div>
-                <div class="sig-line">{{ $condemnedEquipment->it_personnel ?? '' }}</div>
-                <div style="text-align: center; font-size: 12px;">Technical Services Head, ICTO</div>
+                <div class="signature-space">{{ $condemnedEquipment->it_personnel }}</div>
+                <div class="signature-role">Administrative Assistant III</div>
             </td>
-            <td style="width: 45%; padding-left: 5%; padding-bottom: 8px;">
+            <td>
+                <div>Assessed by:</div>
+                <div class="signature-space">BRIAN S. CUNAL</div>
+                <div class="signature-role">Information Systems Analyst I</div>
+            </td>
+        </tr>
+        <tr>
+            <td>
                 <div>Certified by:</div>
-                <div class="sig-line">{{ $condemnedEquipment->certified_by ?? '' }}</div>
-                <div style="text-align: center; font-size: 12px;">Director, ICTO</div>
+                <div class="signature-space">ATTY. REYMAR G. PAN-OY</div>
+                <div class="signature-role">Information Technology Officer I<br>ICTO Head</div>
             </td>
-        </tr>
-        <tr>
-            <td colspan="2" style="padding-top: 8px; font-size: 11px;">
-                <strong>Received by:</strong>
-            </td>
-        </tr>
-        <tr>
-            <td style="width: 65%; padding-right: 5%;">
-                <div class="sig-line" style="margin-top: 14px;">{{ $condemnedEquipment->supply_officer ?? '' }}</div>
-                <div style="text-align: center; font-size: 11px;">Signature over printed name (Supply Officer)</div>
-            </td>
-            <td style="width: 35%;">
-                <div class="sig-line" style="margin-top: 14px;">
-                    {{ $condemnedEquipment->date_received_supply ? $condemnedEquipment->date_received_supply->format('m/d/Y') : '' }}
-                </div>
-                <div style="text-align: center; font-size: 11px;">Date</div>
-            </td>
-        </tr>
-        <tr>
-            <td style="width: 65%; padding-right: 5%; padding-top: 8px;">
-                <div class="sig-line" style="margin-top: 14px;">{{ $condemnedEquipment->client_name ?? '' }}</div>
-                <div style="text-align: center; font-size: 11px;">Signature over printed name (End-User)</div>
-            </td>
-            <td style="width: 35%; padding-top: 8px;">
-                <div class="sig-line" style="margin-top: 14px;">
-                    {{ $condemnedEquipment->date_received_user ? $condemnedEquipment->date_received_user->format('m/d/Y') : '' }}
-                </div>
-                <div style="text-align: center; font-size: 11px;">Date</div>
+            <td>
+                <div>Received by:</div>
+                <div class="signature-space">ALLAN JANSEN N. MALAGGAY</div>
+                <div class="signature-role">Administrative Officer III</div>
             </td>
         </tr>
     </table>

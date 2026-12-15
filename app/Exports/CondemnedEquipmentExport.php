@@ -15,9 +15,11 @@ class CondemnedEquipmentExport implements FromCollection, WithHeadings
     {
         return CondemnedEquipment::select(
             'ticket_number',
+            'certification_no',
             'property_no',
             'item_name',
             'title',
+            'findings',
             'description',
             'equipment_type',
             'brand_model',
@@ -31,7 +33,28 @@ class CondemnedEquipmentExport implements FromCollection, WithHeadings
             'status',
             'date_submitted',
             'date_condemned' 
-        )->get();
+        )->get()->map(static function (CondemnedEquipment $equipment) {
+            return [
+                $equipment->ticket_number,
+                $equipment->certification_no,
+                $equipment->property_no,
+                $equipment->item_name,
+                $equipment->title,
+                $equipment->findings_description,
+                $equipment->equipment_type,
+                $equipment->brand_model,
+                $equipment->serial_no,
+                $equipment->category,
+                $equipment->department,
+                $equipment->it_personnel,
+                $equipment->client_name,
+                $equipment->priority,
+                $equipment->contact,
+                $equipment->status,
+                $equipment->date_submitted,
+                $equipment->date_condemned,
+            ];
+        });
     }
 
     /**
@@ -41,10 +64,11 @@ class CondemnedEquipmentExport implements FromCollection, WithHeadings
     {
         return [
             'Ticket Number',
+            'Certification No.',
             'Property No',
             'Item Name',
             'Title',
-            'Description',
+            'Findings/ Description/ Remarks',
             'Equipment Type',
             'Brand / Model',
             'Serial No',

@@ -34,12 +34,12 @@
 
         {{-- Row 1 --}}
         <div>
-            <span class="block text-sm font-bold text-gray-500 uppercase">Property No</span>
-            <p class="text-lg font-semibold">{{ $condemnedEquipment->property_no }}</p>
+            <span class="block text-sm font-bold text-gray-500 uppercase">Certification No.</span>
+            <p class="text-lg font-semibold">{{ $condemnedEquipment->certification_no ?: 'N/A' }}</p>
         </div>
         <div>
-            <span class="block text-sm font-bold text-gray-500 uppercase">Item Name</span>
-            <p class="text-lg font-semibold">{{ $condemnedEquipment->item_name }}</p>
+            <span class="block text-sm font-bold text-gray-500 uppercase">Property No</span>
+            <p class="text-lg font-semibold">{{ $condemnedEquipment->property_no }}</p>
         </div>
 
         {{-- Row 2 --}}
@@ -48,14 +48,20 @@
             <p class="text-lg">{{ $condemnedEquipment->ticket_number }}</p>
         </div>
         <div>
+            <span class="block text-sm font-bold text-gray-500 uppercase">Item Name</span>
+            <p class="text-lg font-semibold">{{ $condemnedEquipment->item_name }}</p>
+        </div>
+
+        {{-- Row 3 --}}
+        <div>
             <span class="block text-sm font-bold text-gray-500 uppercase">Title / Issue</span>
             <p class="text-lg">{{ $condemnedEquipment->title }}</p>
         </div>
 
-        {{-- Description --}}
+        {{-- Findings / Description / Remarks --}}
         <div class="md:col-span-2 bg-gray-50 p-4 rounded border">
-            <span class="block text-sm font-bold text-gray-500 uppercase mb-2">Description / Remarks:</span>
-            <p class="whitespace-pre-wrap">{{ $condemnedEquipment->description ?: 'No description provided.' }}</p>
+            <span class="block text-sm font-bold text-gray-500 uppercase mb-2">Findings/ Description/ Remarks:</span>
+            <p class="whitespace-pre-wrap">{{ $condemnedEquipment->findings_description ?: 'No findings, description, or remarks provided.' }}</p>
         </div>
 
         {{-- ATTACHMENT SECTION --}}

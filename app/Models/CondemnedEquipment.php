@@ -25,6 +25,14 @@ class CondemnedEquipment extends Model
         'date_finished'  => 'datetime',
     ];
 
+    public function getFindingsDescriptionAttribute(): string
+    {
+        return implode("\n\n", array_filter(
+            [$this->findings, $this->description],
+            static fn ($value) => $value !== null && $value !== ''
+        ));
+    }
+
     /**
      * Auto-generate Archive Ticket Number (COND-YYYY-XXXXX)
      */
