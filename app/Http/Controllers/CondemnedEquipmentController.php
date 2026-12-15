@@ -36,14 +36,10 @@ class CondemnedEquipmentController extends Controller
         if ($request->has('search') && $request->search != '') {
             $search = $request->search;
             $query->where(function($q) use ($search) {
-                $q->where('ticket_number', 'like', "%{$search}%")
+                $q->where('serial_no', 'like', "%{$search}%")
                   ->orWhere('certification_no', 'like', "%{$search}%")
-                  ->orWhere('property_no', 'like', "%{$search}%")
-                  ->orWhere('item_name', 'like', "%{$search}%")
-                  ->orWhere('title', 'like', "%{$search}%")
-                  ->orWhere('findings', 'like', "%{$search}%")
-                  ->orWhere('serial_no', 'like', "%{$search}%")
-                  ->orWhere('client_name', 'like', "%{$search}%");
+                  ->orWhere('equipment_type', 'like', "%{$search}%")
+                  ->orWhere('department', 'like', "%{$search}%");
             });
         }
 

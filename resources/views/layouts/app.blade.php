@@ -69,19 +69,14 @@
                                 <h1 class="px-3 text-xs font-bold text-green-300 uppercase tracking-wider mb-2">
                                     ⚙️ Quick Navigation
                                 </h1>
-                                <a href="{{ route('ojt.dashboard') }}" class="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-green-100 hover:bg-green-800 rounded-lg transition">
-                                    🕒 OJT Attendance
+                                <a href="{{ route('analytics.index') }}" class="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-green-100 hover:bg-green-800 rounded-lg transition">
+                                    📊 Analytic Dashboard
                                 </a>
-                                @role('admin|it_staff')
-                                    <a href="{{ route('staff.leaves.index') }}" class="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-green-100 hover:bg-green-800 rounded-lg transition">
-                                        🗓️ Staff Leave Management
-                                    </a>
-                                @endrole
-                                <a href="{{ route('tickets.index') }}" class="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-green-100 hover:bg-green-800 rounded-lg transition">
-                                    🎫 Helpdesk Tickets
+                                <a href="{{ route('condemned-equipment.index') }}" class="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-green-100 hover:bg-green-800 rounded-lg transition">
+                                    🗑️ Condemned Equipment
                                 </a>
-                                <a href="{{ route('assets.index') }}" class="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-green-100 hover:bg-green-800 rounded-lg transition">
-                                    💻 Assets & Equipment
+                                <a href="{{ route('maintenance.index') }}" class="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-green-100 hover:bg-green-800 rounded-lg transition">
+                                    🛡️ Preventive Maintenance
                                 </a>
                             </div>
                         </nav>

@@ -100,6 +100,18 @@ class CondemnedEquipmentFieldsTest extends TestCase
             'findings' => null,
             'description' => 'Power supply failure confirmed.',
         ]);
+
+        foreach (['SERIAL-001', 'CERT-456', 'Laptop', 'ICTO-DEPT'] as $search) {
+            $this->actingAs($admin)
+                ->get(route('condemned-equipment.index', ['search' => $search]))
+                ->assertOk()
+                ->assertSeeText('PROP-001');
+        }
+
+        $this->actingAs($admin)
+            ->get(route('condemned-equipment.index', ['search' => 'PROP-001']))
+            ->assertOk()
+            ->assertSeeText('No condemned equipment found.');
     }
 
     private function createAdmin(): User
@@ -123,6 +135,8 @@ class CondemnedEquipmentFieldsTest extends TestCase
             'description' => 'Laptop will not hold a charge.',
             'it_personnel' => 'Selected IT Personnel',
             'equipment_type' => 'Laptop',
+            'serial_no' => 'SERIAL-001',
+            'department' => 'ICTO-DEPT',
             'priority' => 'Medium',
             'status' => 'Condemned',
         ], $overrides);

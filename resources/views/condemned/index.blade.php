@@ -27,7 +27,7 @@
     {{-- SEARCH --}}
     <form method="GET" class="mb-4">
         <input type="text" name="search" value="{{ request('search') }}"
-               placeholder="Search ticket #, property no, item, equipment..."
+               placeholder="Search Serial No., Certification No., Equipment Type, or Department..."
                class="border rounded p-2 w-full md:w-1/2">
     </form>
 
