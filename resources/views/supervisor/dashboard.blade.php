@@ -180,6 +180,8 @@
                                 <th class="py-4 px-6">AM OUT</th>
                                 <th class="py-4 px-6">PM IN</th>
                                 <th class="py-4 px-6">PM OUT</th>
+                                <th class="py-4 px-6">OT IN</th>
+                                <th class="py-4 px-6">OT OUT</th>
                                 <th class="py-4 px-6 text-right">Reports & Actions</th>
                             </tr>
                         </thead>
@@ -208,6 +210,8 @@
                                     <td class="py-4 px-6 font-mono text-xs font-bold text-gray-800">{{ $intern->am_out }}</td>
                                     <td class="py-4 px-6 font-mono text-xs font-bold text-gray-800">{{ $intern->pm_in }}</td>
                                     <td class="py-4 px-6 font-mono text-xs font-bold text-gray-800">{{ $intern->pm_out }}</td>
+                                    <td class="py-4 px-6 font-mono text-xs font-bold text-violet-700">{{ $intern->ot_in }}</td>
+                                    <td class="py-4 px-6 font-mono text-xs font-bold text-violet-700">{{ $intern->ot_out }}</td>
                                     <td class="py-4 px-6 text-right">
                                         <div class="flex items-center justify-end gap-2">
                                             <a href="{{ route('ojt.print-daily', $intern->id) }}" target="_blank"

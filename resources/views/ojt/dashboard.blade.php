@@ -144,6 +144,14 @@
                         <dt class="font-bold text-gray-500">PM OUT</dt>
                         <dd class="mt-1 font-mono font-bold text-gray-900">{{ $myAttendance->pm_out ?? '--:--' }}</dd>
                     </div>
+                    <div class="rounded-xl bg-violet-50 p-3">
+                        <dt class="font-bold text-violet-700">OT IN</dt>
+                        <dd class="mt-1 font-mono font-bold text-gray-900">{{ $myAttendance->ot_in ?? '--:--' }}</dd>
+                    </div>
+                    <div class="rounded-xl bg-violet-50 p-3">
+                        <dt class="font-bold text-violet-700">OT OUT</dt>
+                        <dd class="mt-1 font-mono font-bold text-gray-900">{{ $myAttendance->ot_out ?? '--:--' }}</dd>
+                    </div>
                 </dl>
 
                 <div class="flex items-center justify-between rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2.5">
@@ -287,6 +295,8 @@
                             <th class="py-4 px-3">AM OUT</th>
                             <th class="py-4 px-3">PM IN</th>
                             <th class="py-4 px-3">PM OUT</th>
+                            <th class="py-4 px-3">OT IN</th>
+                            <th class="py-4 px-3">OT OUT</th>
                             <th class="py-4 px-4 font-bold text-emerald-700">Selected Day Hrs</th>
                             <th class="py-4 px-4 font-bold text-indigo-700">Monthly Total</th>
                             <th class="py-4 px-4 font-bold text-violet-700">Rendered / Required</th>
@@ -316,6 +326,8 @@
                             <td class="py-4 px-3 font-mono text-gray-500">{{ $student->am_out }}</td>
                             <td class="py-4 px-3 font-mono text-gray-500">{{ $student->pm_in }}</td>
                             <td class="py-4 px-3 font-mono text-gray-500">{{ $student->pm_out }}</td>
+                            <td class="py-4 px-3 font-mono text-violet-700">{{ $student->ot_in }}</td>
+                            <td class="py-4 px-3 font-mono text-violet-700">{{ $student->ot_out }}</td>
                             <td class="py-4 px-4 font-bold text-emerald-600">{{ $student->todays_hrs }}</td>
                             <td class="py-4 px-4 font-bold text-indigo-700">{{ $student->monthly_total }}</td>
                             <td class="py-4 px-4">
@@ -361,6 +373,18 @@
                                             👁️ View
                                         </button>
                                     @endif
+                                    @if(!empty($student->ot_in_photo))
+                                        <button onclick="viewImage('{{ Storage::url($student->ot_in_photo) }}', @js($student->name . ' - OT IN'))"
+                                                class="px-3 py-1.5 bg-violet-50 text-violet-700 hover:bg-violet-100 font-bold rounded-xl text-xs transition shadow-sm border border-violet-200">
+                                            📷 OT IN
+                                        </button>
+                                    @endif
+                                    @if(!empty($student->ot_out_photo))
+                                        <button onclick="viewImage('{{ Storage::url($student->ot_out_photo) }}', @js($student->name . ' - OT OUT'))"
+                                                class="px-3 py-1.5 bg-violet-50 text-violet-700 hover:bg-violet-100 font-bold rounded-xl text-xs transition shadow-sm border border-violet-200">
+                                            📷 OT OUT
+                                        </button>
+                                    @endif
 
                                     @role('admin')
                                         @if($student->log_id)
@@ -394,7 +418,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="12" class="py-12 text-center text-gray-400 italic">No active OJT intern records found.</td>
+                            <td colspan="14" class="py-12 text-center text-gray-400 italic">No active OJT intern records found.</td>
                         </tr>
                         @endforelse
                     </tbody>
@@ -412,7 +436,7 @@
         
         <div class="mb-4 pr-10">
             <h3 id="checkinModalTitle" class="text-lg font-bold text-gray-900 flex items-center gap-2">📷 OJT Duty Clock-In</h3>
-            <p class="text-xs text-gray-500">Select your duty action and take or upload a proof photo.</p>
+            <p class="text-xs text-gray-500">Overtime is allowed only from 5:00 PM to 10:00 PM. Take a photo for every punch.</p>
         </div>
 
         @php
@@ -430,6 +454,10 @@
                 $defaultAction = 'pm_in';
             } elseif (!$myTodayLog?->pm_out) {
                 $defaultAction = 'pm_out';
+            } elseif (!$myTodayLog?->ot_in) {
+                $defaultAction = 'ot_in';
+            } elseif (!$myTodayLog?->ot_out) {
+                $defaultAction = 'ot_out';
             }
         @endphp
 
@@ -500,6 +528,32 @@
                             <div class="text-sm font-bold">🌙 PM OUT</div>
                             <div class="text-[10px] text-gray-500">
                                 {{ $myTodayLog?->pm_out ? 'Logged: ' . \Carbon\Carbon::parse($myTodayLog->pm_out)->format('h:i A') : '05:00 PM' }}
+                            </div>
+                        </div>
+                    </label>
+
+                    <!-- OT IN -->
+                    <label class="relative block cursor-pointer">
+                        <input type="radio" name="action_type" value="ot_in" class="peer sr-only"
+                            {{ $defaultAction === 'ot_in' ? 'checked' : '' }}>
+                        <div class="min-h-20 p-3 text-center rounded-xl border-2 border-gray-200 transition-all hover:border-violet-400 hover:bg-violet-50/30 peer-checked:border-violet-600 peer-checked:bg-violet-50 peer-checked:text-violet-700">
+                            <div class="text-[10px] font-bold uppercase text-gray-400">Overtime · 5–10 PM</div>
+                            <div class="text-sm font-bold">🌙 OT IN</div>
+                            <div class="text-[10px] text-gray-500">
+                                {{ $myTodayLog?->ot_in ? 'Logged: ' . \Carbon\Carbon::parse($myTodayLog->ot_in)->format('h:i A') : 'After 05:00 PM' }}
+                            </div>
+                        </div>
+                    </label>
+
+                    <!-- OT OUT -->
+                    <label class="relative block cursor-pointer">
+                        <input type="radio" name="action_type" value="ot_out" class="peer sr-only"
+                            {{ $defaultAction === 'ot_out' ? 'checked' : '' }}>
+                        <div class="min-h-20 p-3 text-center rounded-xl border-2 border-gray-200 transition-all hover:border-violet-400 hover:bg-violet-50/30 peer-checked:border-violet-600 peer-checked:bg-violet-50 peer-checked:text-violet-700">
+                            <div class="text-[10px] font-bold uppercase text-gray-400">Overtime · 5–10 PM</div>
+                            <div class="text-sm font-bold">🌙 OT OUT</div>
+                            <div class="text-[10px] text-gray-500">
+                                {{ $myTodayLog?->ot_out ? 'Logged: ' . \Carbon\Carbon::parse($myTodayLog->ot_out)->format('h:i A') : 'By 10:00 PM' }}
                             </div>
                         </div>
                     </label>
@@ -582,7 +636,7 @@
             </button>
         </form>
 
-        <form id="editAttendanceForm" method="POST" action="" class="space-y-3">
+        <form id="editAttendanceForm" method="POST" action="" enctype="multipart/form-data" class="space-y-3">
             @csrf
             <input type="hidden" name="_method" id="edit_method" value="PUT">
             <input type="hidden" name="attendance_date" id="edit_attendance_date">
@@ -603,6 +657,25 @@
                 <div>
                     <label class="block text-xs font-bold text-gray-700 mb-1">PM OUT</label>
                     <input type="time" step="1" name="pm_out" id="edit_pm_out" class="w-full bg-gray-50 border text-xs rounded-xl p-2.5">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-violet-700 mb-1">OT IN (5–10 PM)</label>
+                    <input type="time" min="17:00" max="22:00" step="1" name="ot_in" id="edit_ot_in" class="w-full bg-violet-50 border text-xs rounded-xl p-2.5">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-violet-700 mb-1">OT OUT (5–10 PM)</label>
+                    <input type="time" min="17:00" max="22:00" step="1" name="ot_out" id="edit_ot_out" class="w-full bg-violet-50 border text-xs rounded-xl p-2.5">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label for="edit_ot_in_photo" class="block text-xs font-bold text-gray-700 mb-1">OT IN proof photo</label>
+                    <input type="file" accept="image/jpeg,image/png" name="ot_in_photo" id="edit_ot_in_photo" class="w-full text-xs">
+                </div>
+                <div>
+                    <label for="edit_ot_out_photo" class="block text-xs font-bold text-gray-700 mb-1">OT OUT proof photo</label>
+                    <input type="file" accept="image/jpeg,image/png" name="ot_out_photo" id="edit_ot_out_photo" class="w-full text-xs">
                 </div>
             </div>
 
@@ -658,6 +731,10 @@
         document.getElementById('edit_am_out').value = student.raw_am_out ?? '';
         document.getElementById('edit_pm_in').value = student.raw_pm_in ?? '';
         document.getElementById('edit_pm_out').value = student.raw_pm_out ?? '';
+        document.getElementById('edit_ot_in').value = student.raw_ot_in ?? '';
+        document.getElementById('edit_ot_out').value = student.raw_ot_out ?? '';
+        document.getElementById('edit_ot_in_photo').value = '';
+        document.getElementById('edit_ot_out_photo').value = '';
         document.getElementById('edit_status').value = student.status ?? 'AM Checked In';
         toggleModal('editAttendanceModal', true);
     }
@@ -673,6 +750,10 @@
         document.getElementById('edit_am_out').value = '';
         document.getElementById('edit_pm_in').value = '';
         document.getElementById('edit_pm_out').value = '';
+        document.getElementById('edit_ot_in').value = '';
+        document.getElementById('edit_ot_out').value = '';
+        document.getElementById('edit_ot_in_photo').value = '';
+        document.getElementById('edit_ot_out_photo').value = '';
         document.getElementById('edit_status').value = 'Not Checked In';
         toggleModal('editAttendanceModal', true);
     }

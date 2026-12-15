@@ -115,6 +115,8 @@ class OjtSupervisorController extends Controller
                 'am_out'        => $todayLog?->am_out ? Carbon::parse($todayLog->am_out)->format('h:i A') : '--:--',
                 'pm_in'         => $todayLog?->pm_in ? Carbon::parse($todayLog->pm_in)->format('h:i A') : '--:--',
                 'pm_out'        => $todayLog?->pm_out ? Carbon::parse($todayLog->pm_out)->format('h:i A') : '--:--',
+                'ot_in'         => $todayLog?->ot_in ? Carbon::parse($todayLog->ot_in)->format('h:i A') : '--:--',
+                'ot_out'        => $todayLog?->ot_out ? Carbon::parse($todayLog->ot_out)->format('h:i A') : '--:--',
                 'todays_hrs'    => OjtAttendance::formatDuration($todaysMinutes),
                 'monthly_total' => OjtAttendance::formatDuration($monthlyMinutes),
                 'required_hours'=> $student->required_hours ?? 486,

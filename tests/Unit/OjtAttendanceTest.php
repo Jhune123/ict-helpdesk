@@ -30,6 +30,31 @@ test('it applies OJT session windows and the daily eight hour cap', function () 
     expect($attendance->calculateRenderedMinutes())->toBe(480);
 });
 
+test('it includes overtime between 5 PM and 10 PM in rendered time', function () {
+    $attendance = new OjtAttendance([
+        'date' => '2026-10-12',
+        'am_in' => '08:00:00',
+        'am_out' => '12:00:00',
+        'pm_in' => '13:00:00',
+        'pm_out' => '17:00:00',
+        'ot_in' => '17:00:00',
+        'ot_out' => '22:00:00',
+    ]);
+
+    expect($attendance->calculateRenderedMinutes())->toBe(780)
+        ->and($attendance->isPresent())->toBeTrue();
+});
+
+test('it clamps overtime sessions to the 5 PM to 10 PM window', function () {
+    $attendance = new OjtAttendance([
+        'date' => '2026-10-12',
+        'ot_in' => '16:00:00',
+        'ot_out' => '22:30:00',
+    ]);
+
+    expect($attendance->calculateRenderedMinutes())->toBe(300);
+});
+
 test('it excludes incomplete and reversed attendance sessions', function () {
     $attendance = new OjtAttendance([
         'date' => '2026-10-12',

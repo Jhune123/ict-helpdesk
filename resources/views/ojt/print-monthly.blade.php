@@ -54,6 +54,8 @@
                     <th class="border p-2">AM OUT</th>
                     <th class="border p-2">PM IN</th>
                     <th class="border p-2">PM OUT</th>
+                    <th class="border p-2">OT IN</th>
+                    <th class="border p-2">OT OUT</th>
                     <th class="border p-2">Status</th>
                     <th class="border p-2">Hours</th>
                 </tr>
@@ -66,12 +68,14 @@
                         <td class="border p-2">{{ $log->am_out ? \Carbon\Carbon::parse($log->am_out)->format('h:i A') : '--:--' }}</td>
                         <td class="border p-2">{{ $log->pm_in ? \Carbon\Carbon::parse($log->pm_in)->format('h:i A') : '--:--' }}</td>
                         <td class="border p-2">{{ $log->pm_out ? \Carbon\Carbon::parse($log->pm_out)->format('h:i A') : '--:--' }}</td>
+                        <td class="border p-2">{{ $log->ot_in ? \Carbon\Carbon::parse($log->ot_in)->format('h:i A') : '--:--' }}</td>
+                        <td class="border p-2">{{ $log->ot_out ? \Carbon\Carbon::parse($log->ot_out)->format('h:i A') : '--:--' }}</td>
                         <td class="border p-2 font-semibold text-gray-700">{{ $log->status }}</td>
                         <td class="border p-2 font-black text-emerald-700">{{ \App\Models\OjtAttendance::formatDuration($log->calculateRenderedMinutes()) }}</td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="p-4 text-center text-gray-500 italic">No attendance logs found for this month.</td>
+                        <td colspan="9" class="p-4 text-center text-gray-500 italic">No attendance logs found for this month.</td>
                     </tr>
                 @endforelse
             </tbody>

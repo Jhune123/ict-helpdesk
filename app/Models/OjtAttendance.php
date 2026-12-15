@@ -18,9 +18,13 @@ class OjtAttendance extends Model
         'am_out',
         'pm_in',
         'pm_out',
+        'ot_in',
+        'ot_out',
         'hours_rendered',
         'total_hours',
         'proof_photo',
+        'ot_in_photo',
+        'ot_out_photo',
         'status',
     ];
 
@@ -53,6 +57,7 @@ class OjtAttendance extends Model
         $sessions = [
             ['am_in', 'am_out', '08:00:00', '12:00:00'],
             ['pm_in', 'pm_out', '13:00:00', '17:00:00'],
+            ['ot_in', 'ot_out', '17:00:00', '22:00:00'],
         ];
 
         foreach ($sessions as [$inField, $outField, $windowStart, $windowEnd]) {
@@ -81,12 +86,12 @@ class OjtAttendance extends Model
             }
         }
 
-        return min(intdiv($totalSeconds, 60), 8 * 60);
+        return min(intdiv($totalSeconds, 60), 13 * 60);
     }
 
     public function isPresent(): bool
     {
-        foreach (['am_in', 'am_out', 'pm_in', 'pm_out'] as $field) {
+        foreach (['am_in', 'am_out', 'pm_in', 'pm_out', 'ot_in', 'ot_out'] as $field) {
             if ($this->getAttribute($field)) {
                 return true;
             }

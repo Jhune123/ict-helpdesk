@@ -49,6 +49,8 @@
                     <th class="border p-2">AM OUT</th>
                     <th class="border p-2">PM IN</th>
                     <th class="border p-2">PM OUT</th>
+                    <th class="border p-2">OT IN</th>
+                    <th class="border p-2">OT OUT</th>
                     <th class="border p-2">Rendered Hrs</th>
                 </tr>
             </thead>
@@ -58,6 +60,8 @@
                     <td class="border p-2.5">{{ $attendance?->am_out ? \Carbon\Carbon::parse($attendance->am_out)->format('h:i A') : '--:--' }}</td>
                     <td class="border p-2.5">{{ $attendance?->pm_in ? \Carbon\Carbon::parse($attendance->pm_in)->format('h:i A') : '--:--' }}</td>
                     <td class="border p-2.5">{{ $attendance?->pm_out ? \Carbon\Carbon::parse($attendance->pm_out)->format('h:i A') : '--:--' }}</td>
+                    <td class="border p-2.5">{{ $attendance?->ot_in ? \Carbon\Carbon::parse($attendance->ot_in)->format('h:i A') : '--:--' }}</td>
+                    <td class="border p-2.5">{{ $attendance?->ot_out ? \Carbon\Carbon::parse($attendance->ot_out)->format('h:i A') : '--:--' }}</td>
                     <td class="border p-2.5 text-emerald-700">{{ \App\Models\OjtAttendance::formatDuration($renderedMinutes) }}</td>
                 </tr>
             </tbody>

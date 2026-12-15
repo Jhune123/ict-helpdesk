@@ -74,6 +74,111 @@ test('an OJT attendance submission stores the required proof photo', function ()
     Storage::disk('public')->assertExists($attendance->proof_photo);
 });
 
+test('overtime punches require photo proof and a time from 5 PM to 10 PM', function () {
+    Storage::fake('public');
+    $department = Department::create(['name' => 'ICT']);
+    $intern = createOjtRoleUser('ojt', $department->id);
+    $date = '2026-10-12';
+    \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse($date.' 16:59:59', 'Asia/Manila'));
+    try {
+        $this->actingAs($intern)
+            ->post(route('ojt.store-log'), [
+                'department_id' => $department->id,
+                'action_type' => 'ot_in',
+                'proof_photo' => UploadedFile::fake()->image('ot-in-too-early.jpg'),
+            ])
+            ->assertSessionHasErrors('action_type');
+
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse($date.' 17:00:00', 'Asia/Manila'));
+        $this->post(route('ojt.store-log'), [
+            'department_id' => $department->id,
+            'action_type' => 'ot_in',
+            'proof_photo' => UploadedFile::fake()->image('ot-in.jpg'),
+        ])->assertSessionHasNoErrors();
+
+        $attendance = OjtAttendance::where('user_id', $intern->id)->firstOrFail();
+        expect($attendance->ot_in)->toBe('17:00:00')
+            ->and($attendance->ot_in_photo)->not->toBeNull();
+        Storage::disk('public')->assertExists($attendance->ot_in_photo);
+
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse($date.' 22:00:00', 'Asia/Manila'));
+        $this->post(route('ojt.store-log'), [
+            'department_id' => $department->id,
+            'action_type' => 'ot_out',
+        ])->assertSessionHasErrors('proof_photo');
+
+        $this->post(route('ojt.store-log'), [
+            'department_id' => $department->id,
+            'action_type' => 'ot_out',
+            'proof_photo' => UploadedFile::fake()->image('ot-out.jpg'),
+        ])->assertSessionHasNoErrors();
+
+        expect($attendance->fresh()->ot_out)->toBe('22:00:00');
+
+        $lateIntern = createOjtRoleUser('ojt', $department->id);
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse($date.' 21:00:00', 'Asia/Manila'));
+        $this->actingAs($lateIntern)
+            ->post(route('ojt.store-log'), [
+                'department_id' => $department->id,
+                'action_type' => 'ot_in',
+                'proof_photo' => UploadedFile::fake()->image('late-ot-in.jpg'),
+            ])
+            ->assertSessionHasNoErrors();
+
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse($date.' 22:00:01', 'Asia/Manila'));
+        $this->actingAs($lateIntern)
+            ->post(route('ojt.store-log'), [
+                'department_id' => $department->id,
+                'action_type' => 'ot_out',
+                'proof_photo' => UploadedFile::fake()->image('ot-out-too-late.jpg'),
+            ])
+            ->assertSessionHasErrors('action_type');
+    } finally {
+        \Carbon\Carbon::setTestNow();
+    }
+});
+
+test('admins can edit overtime times and proofs but overtime times remain bounded', function () {
+    Storage::fake('public');
+    $department = Department::create(['name' => 'ICT']);
+    $admin = createOjtRoleUser('admin');
+    $intern = createOjtRoleUser('ojt', $department->id);
+    $attendance = OjtAttendance::create([
+        'user_id' => $intern->id,
+        'department_id' => $department->id,
+        'date' => now('Asia/Manila')->toDateString(),
+        'status' => 'Completed Today',
+    ]);
+
+    $this->actingAs($admin)
+        ->put(route('ojt.update-log', $attendance), [
+            'ot_in' => '16:59:59',
+            'ot_out' => '18:00:00',
+            'status' => 'Overtime Completed',
+        ])
+        ->assertSessionHasErrors('ot_in');
+
+    $this->put(route('ojt.update-log', $attendance), [
+        'ot_in' => '17:00:00',
+        'ot_out' => '22:00:01',
+        'status' => 'Overtime Completed',
+    ])->assertSessionHasErrors('ot_out');
+
+    $this->put(route('ojt.update-log', $attendance), [
+        'ot_in' => '17:00:00',
+        'ot_out' => '22:00:00',
+        'ot_in_photo' => UploadedFile::fake()->image('admin-ot-in.jpg'),
+        'ot_out_photo' => UploadedFile::fake()->image('admin-ot-out.jpg'),
+        'status' => 'Overtime Completed',
+    ])->assertRedirect();
+
+    $attendance = OjtAttendance::where('user_id', $intern->id)->firstOrFail();
+    expect($attendance->ot_in)->toBe('17:00:00')
+        ->and($attendance->ot_out)->toBe('22:00:00');
+    Storage::disk('public')->assertExists($attendance->ot_in_photo);
+    Storage::disk('public')->assertExists($attendance->ot_out_photo);
+});
+
 test('supervisor login does not create OJT attendance', function () {
     $supervisor = createOjtRoleUser('ojt_supervisor');
 

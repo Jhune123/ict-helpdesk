@@ -147,10 +147,16 @@ class OjtAttendanceController extends Controller
                 'raw_am_out' => $todayLog?->am_out,
                 'raw_pm_in' => $todayLog?->pm_in,
                 'raw_pm_out' => $todayLog?->pm_out,
+                'raw_ot_in' => $todayLog?->ot_in,
+                'raw_ot_out' => $todayLog?->ot_out,
                 'am_in' => $todayLog?->am_in ? Carbon::parse($todayLog->am_in)->format('h:i A') : '--:--',
                 'am_out' => $todayLog?->am_out ? Carbon::parse($todayLog->am_out)->format('h:i A') : '--:--',
                 'pm_in' => $todayLog?->pm_in ? Carbon::parse($todayLog->pm_in)->format('h:i A') : '--:--',
                 'pm_out' => $todayLog?->pm_out ? Carbon::parse($todayLog->pm_out)->format('h:i A') : '--:--',
+                'ot_in' => $todayLog?->ot_in ? Carbon::parse($todayLog->ot_in)->format('h:i A') : '--:--',
+                'ot_out' => $todayLog?->ot_out ? Carbon::parse($todayLog->ot_out)->format('h:i A') : '--:--',
+                'ot_in_photo' => $todayLog?->ot_in_photo,
+                'ot_out_photo' => $todayLog?->ot_out_photo,
                 'todays_hrs' => OjtAttendance::formatDuration($todaysMinutes),
                 'attendance_date' => $attendanceDate,
                 'monthly_total' => OjtAttendance::formatDuration($monthlyMinutes),
@@ -252,13 +258,8 @@ class OjtAttendanceController extends Controller
 
         $request->validate([
             'department_id' => 'required|exists:departments,id',
-            'action_type' => 'required|in:am_in,am_out,pm_in,pm_out',
+            'action_type' => 'required|in:am_in,am_out,pm_in,pm_out,ot_in,ot_out',
             'proof_photo' => 'required|image|mimes:jpeg,jpg,png|max:10240',
-        ]);
-
-        $user->update([
-            'department_id' => $request->department_id,
-            'is_ojt' => true,
         ]);
 
         // Strict Server Time
@@ -266,17 +267,22 @@ class OjtAttendanceController extends Controller
         $today = $now->toDateString();
         $timeNow = $now->toTimeString();
 
-        $attendance = OjtAttendance::firstOrCreate(
-            ['user_id' => $user->id, 'date' => $today],
-            ['department_id' => $request->department_id, 'status' => 'Not Checked In']
-        );
+        $attendance = OjtAttendance::where('user_id', $user->id)
+            ->whereDate('date', $today)
+            ->first() ?? new OjtAttendance(['user_id' => $user->id, 'date' => $today]);
+        if (in_array($request->action_type, ['ot_in', 'ot_out'], true)) {
+            $this->ensureValidOvertimePunch($attendance, $request->action_type, $now);
+        }
+
+        $user->update([
+            'department_id' => $request->department_id,
+            'is_ojt' => true,
+        ]);
 
         $attendance->department_id = $request->department_id;
 
-        if ($request->hasFile('proof_photo')) {
-            $path = $request->file('proof_photo')->store('ojt_proofs', 'public');
-            $attendance->proof_photo = $path;
-        }
+        $path = $request->file('proof_photo')->store('ojt_proofs', 'public');
+        $attendance->proof_photo = $path;
 
         switch ($request->action_type) {
             case 'am_in':
@@ -294,6 +300,16 @@ class OjtAttendanceController extends Controller
             case 'pm_out':
                 $attendance->pm_out = $timeNow;
                 $attendance->status = 'Completed Today';
+                break;
+            case 'ot_in':
+                $attendance->ot_in = $timeNow;
+                $attendance->ot_in_photo = $path;
+                $attendance->status = 'OT Checked In';
+                break;
+            case 'ot_out':
+                $attendance->ot_out = $timeNow;
+                $attendance->ot_out_photo = $path;
+                $attendance->status = 'Overtime Completed';
                 break;
         }
 
@@ -314,19 +330,15 @@ class OjtAttendanceController extends Controller
 
         $this->ensureEditableAttendanceDate(Carbon::parse($attendance->date, $this->timezone)->toDateString());
 
-        $request->validate([
-            'am_in' => 'nullable|date_format:H:i,H:i:s',
-            'am_out' => 'nullable|date_format:H:i,H:i:s',
-            'pm_in' => 'nullable|date_format:H:i,H:i:s',
-            'pm_out' => 'nullable|date_format:H:i,H:i:s',
+        $validated = $request->validate($this->attendanceTimeRules() + [
             'status' => 'required|string|max:255',
+            'ot_in_photo' => 'nullable|image|mimes:jpeg,jpg,png|max:10240',
+            'ot_out_photo' => 'nullable|image|mimes:jpeg,jpg,png|max:10240',
         ]);
+        $this->ensureValidOvertimeTimes($validated);
 
-        $attendance->am_in = $request->am_in;
-        $attendance->am_out = $request->am_out;
-        $attendance->pm_in = $request->pm_in;
-        $attendance->pm_out = $request->pm_out;
-        $attendance->status = $request->status;
+        $attendance->fill($validated);
+        $this->storeOvertimePhotos($request, $attendance);
 
         // Recalculate rendered hours accurately
         $attendance->hours_rendered = $attendance->calculateDailyHours();
@@ -345,24 +357,23 @@ class OjtAttendanceController extends Controller
 
         $validated = $request->validate([
             'attendance_date' => ['required', 'date_format:Y-m-d'],
-            'am_in' => 'nullable|date_format:H:i,H:i:s',
-            'am_out' => 'nullable|date_format:H:i,H:i:s',
-            'pm_in' => 'nullable|date_format:H:i,H:i:s',
-            'pm_out' => 'nullable|date_format:H:i,H:i:s',
+        ] + $this->attendanceTimeRules() + [
             'status' => 'required|string|max:255',
+            'ot_in_photo' => 'nullable|image|mimes:jpeg,jpg,png|max:10240',
+            'ot_out_photo' => 'nullable|image|mimes:jpeg,jpg,png|max:10240',
         ]);
+        $this->ensureValidOvertimeTimes($validated);
         $this->ensureEditableAttendanceDate($validated['attendance_date']);
 
-        $attendance = OjtAttendance::firstOrNew([
-            'user_id' => $user->id,
-            'date' => $validated['attendance_date'],
-        ]);
+        $attendance = OjtAttendance::where('user_id', $user->id)
+            ->whereDate('date', $validated['attendance_date'])
+            ->first() ?? new OjtAttendance([
+                'user_id' => $user->id,
+                'date' => $validated['attendance_date'],
+            ]);
         $attendance->department_id = $user->department_id;
-        $attendance->am_in = $validated['am_in'] ?? null;
-        $attendance->am_out = $validated['am_out'] ?? null;
-        $attendance->pm_in = $validated['pm_in'] ?? null;
-        $attendance->pm_out = $validated['pm_out'] ?? null;
-        $attendance->status = $validated['status'];
+        $attendance->fill($validated);
+        $this->storeOvertimePhotos($request, $attendance);
         $attendance->hours_rendered = $attendance->calculateDailyHours();
         $attendance->save();
 
@@ -374,6 +385,106 @@ class OjtAttendanceController extends Controller
         $today = Carbon::now($this->timezone)->toDateString();
 
         abort_unless($date <= $today, 403, 'Future attendance records cannot be edited.');
+    }
+
+    private function ensureValidOvertimePunch(OjtAttendance $attendance, string $action, Carbon $now): void
+    {
+        $start = $now->copy()->setTime(17, 0);
+        $end = $now->copy()->setTime(22, 0);
+
+        if ($now->lt($start) || $now->gt($end)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'action_type' => 'Overtime punches are only allowed from 5:00 PM through 10:00 PM.',
+            ]);
+        }
+
+        if ($action === 'ot_in' && $now->gte($end)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'action_type' => 'OT IN must be recorded before 10:00 PM.',
+            ]);
+        }
+
+        if ($action === 'ot_in' && $attendance->ot_in) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'action_type' => 'Your OT IN punch has already been recorded.',
+            ]);
+        }
+
+        if ($action === 'ot_out') {
+            if (! $attendance->ot_in) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'action_type' => 'Record OT IN before recording OT OUT.',
+                ]);
+            }
+
+            if ($attendance->ot_out) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'action_type' => 'Your OT OUT punch has already been recorded.',
+                ]);
+            }
+
+            if ($now->lte(Carbon::parse($attendance->ot_in, $this->timezone))) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'action_type' => 'OT OUT must be later than OT IN.',
+                ]);
+            }
+        }
+    }
+
+    private function attendanceTimeRules(): array
+    {
+        return [
+            'am_in' => 'nullable|date_format:H:i,H:i:s',
+            'am_out' => 'nullable|date_format:H:i,H:i:s',
+            'pm_in' => 'nullable|date_format:H:i,H:i:s',
+            'pm_out' => 'nullable|date_format:H:i,H:i:s',
+            'ot_in' => 'nullable|date_format:H:i,H:i:s',
+            'ot_out' => 'nullable|date_format:H:i,H:i:s',
+        ];
+    }
+
+    private function ensureValidOvertimeTimes(array $validated): void
+    {
+        $timeIn = $validated['ot_in'] ?? null;
+        $timeOut = $validated['ot_out'] ?? null;
+        $startSeconds = (17 * 60 * 60);
+        $endSeconds = (22 * 60 * 60);
+
+        foreach (['ot_in' => $timeIn, 'ot_out' => $timeOut] as $field => $time) {
+            if ($time === null) {
+                continue;
+            }
+
+            $parts = array_map('intval', explode(':', $time));
+            $seconds = ($parts[0] * 3600) + ($parts[1] * 60) + ($parts[2] ?? 0);
+            if ($seconds < $startSeconds || $seconds > $endSeconds) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    $field => 'Overtime attendance must be between 5:00 PM and 10:00 PM.',
+                ]);
+            }
+        }
+
+        if ($timeIn !== null && $timeOut !== null) {
+            $inParts = array_map('intval', explode(':', $timeIn));
+            $outParts = array_map('intval', explode(':', $timeOut));
+            $inSeconds = ($inParts[0] * 3600) + ($inParts[1] * 60) + ($inParts[2] ?? 0);
+            $outSeconds = ($outParts[0] * 3600) + ($outParts[1] * 60) + ($outParts[2] ?? 0);
+
+            if ($outSeconds <= $inSeconds) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'ot_out' => 'OT OUT must be later than OT IN.',
+                ]);
+            }
+        }
+    }
+
+    private function storeOvertimePhotos(Request $request, OjtAttendance $attendance): void
+    {
+        foreach (['ot_in_photo', 'ot_out_photo'] as $field) {
+            if ($request->hasFile($field)) {
+                $attendance->{$field} = $request->file($field)->store('ojt_proofs', 'public');
+            }
+        }
     }
 
     public function updateRequiredHours(Request $request, User $user)
