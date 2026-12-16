@@ -72,6 +72,9 @@
                                 <a href="{{ route('analytics.index') }}" class="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-green-100 hover:bg-green-800 rounded-lg transition">
                                     📊 Analytic Dashboard
                                 </a>
+                                <a href="{{ route('reports.css') }}" class="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-green-100 hover:bg-green-800 rounded-lg transition">
+                                    ⭐ Client Satisfaction Survey
+                                </a>
                                 <a href="{{ route('condemned-equipment.index') }}" class="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-green-100 hover:bg-green-800 rounded-lg transition">
                                     🗑️ Condemned Equipment
                                 </a>

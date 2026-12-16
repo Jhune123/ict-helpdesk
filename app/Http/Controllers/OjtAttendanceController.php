@@ -134,6 +134,15 @@ class OjtAttendanceController extends Controller
             $monthlyMinutes = $attendanceLogs
                 ->filter(fn ($log) => $log->date?->month === $currentMonth && $log->date?->year === $currentYear)
                 ->sum(fn ($log) => $log->calculateRenderedMinutes());
+            $loginTimes = collect([
+                $todayLog?->am_in,
+                $todayLog?->pm_in,
+                $todayLog?->ot_in,
+            ])
+                ->filter()
+                ->map(fn ($time) => Carbon::parse($time)->format('H:i:s'))
+                ->sort();
+            $earliestLoginSort = $loginTimes->first() ?? '999999';
 
             return (object) [
                 'id' => $student->id,
@@ -143,6 +152,7 @@ class OjtAttendanceController extends Controller
                 'proof_photo' => $todayLog?->proof_photo,
                 'status' => $todayLog?->status ?? 'Not Checked In',
                 'is_present' => $todayLog?->isPresent() ?? false,
+                'earliest_login_sort' => $earliestLoginSort,
                 'raw_am_in' => $todayLog?->am_in,
                 'raw_am_out' => $todayLog?->am_out,
                 'raw_pm_in' => $todayLog?->pm_in,
@@ -164,7 +174,10 @@ class OjtAttendanceController extends Controller
                 'required_hours' => $student->required_hours ?? 486,
                 'log_id' => $todayLog?->id,
             ];
-        });
+        })->sortBy([
+            ['earliest_login_sort', 'asc'],
+            ['name', 'asc'],
+        ]);
 
         $isOjtIntern = ! $currentUser->hasAnyRole(['supervisor', 'ojt_supervisor', 'admin', 'it_staff'])
             && ($currentUser->hasRole('ojt') || $currentUser->is_ojt);

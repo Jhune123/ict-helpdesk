@@ -1,5 +1,34 @@
 @extends('layouts.app')
 
+@section('styles')
+    <style>
+        .hours-summary-print {
+            display: none;
+        }
+
+        @media print {
+            body * {
+                visibility: hidden !important;
+            }
+
+            .hours-summary-print,
+            .hours-summary-print * {
+                visibility: visible !important;
+            }
+
+            .hours-summary-print {
+                display: block !important;
+                position: fixed;
+                inset: 0;
+                width: 100%;
+                padding: 1rem;
+                background: white;
+                color: black;
+            }
+        }
+    </style>
+@endsection
+
 @section('content')
 <div class="min-h-screen bg-gray-50/60 py-4 px-3 sm:py-8 sm:px-6 lg:px-8">
     <div class="max-w-7xl mx-auto space-y-6">
@@ -74,6 +103,38 @@
                 </ul>
             </div>
         @endif
+
+        <section class="hours-summary-print" aria-label="OJT rendered hours summary">
+            <h1 class="text-xl font-bold">KSU OJT Portal — Rendered Hours Summary</h1>
+            <p class="mt-1 text-sm">
+                {{ now('Asia/Manila')->format('F d, Y') }}
+                @if(!empty($selectedDept))
+                    · {{ $departments->firstWhere('id', (int) $selectedDept)?->name ?? 'Selected Department' }}
+                @endif
+            </p>
+            <table class="mt-4 w-full border-collapse text-sm">
+                <thead>
+                    <tr>
+                        <th class="border border-gray-400 px-3 py-2 text-left">OJT Name</th>
+                        <th class="border border-gray-400 px-3 py-2 text-left">Department</th>
+                        <th class="border border-gray-400 px-3 py-2 text-right">Total Hours Rendered</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($students as $student)
+                        <tr>
+                            <td class="border border-gray-400 px-3 py-2">{{ $student->name }}</td>
+                            <td class="border border-gray-400 px-3 py-2">{{ $student->department }}</td>
+                            <td class="border border-gray-400 px-3 py-2 text-right">{{ $student->rendered_total }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="3" class="border border-gray-400 px-3 py-2 text-center">No OJT interns found.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </section>
 
         @if($isOjtIntern)
             @php
@@ -196,7 +257,7 @@
             <section id="presentOjtList" hidden class="rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm" aria-labelledby="presentOjtListTitle">
                 <h3 id="presentOjtListTitle" class="mb-3 text-sm font-black text-emerald-800">Present OJT Interns ({{ $presentToday }})</h3>
                 <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                    @forelse($students->where('is_present', true)->sortBy('name') as $student)
+                    @forelse($students->where('is_present', true) as $student)
                         <li class="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-gray-800">
                             {{ $student->name }} <span class="text-xs font-medium text-gray-500">· {{ $student->department }}</span>
                         </li>
@@ -209,7 +270,7 @@
             <section id="absentOjtList" hidden class="rounded-2xl border border-rose-200 bg-white p-4 shadow-sm" aria-labelledby="absentOjtListTitle">
                 <h3 id="absentOjtListTitle" class="mb-3 text-sm font-black text-rose-800">Absent OJT Interns ({{ $absentToday }})</h3>
                 <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                    @forelse($students->where('is_present', false)->sortBy('name') as $student)
+                    @forelse($students->where('is_present', false) as $student)
                         <li class="rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-gray-800">
                             {{ $student->name }} <span class="text-xs font-medium text-gray-500">· {{ $student->department }}</span>
                         </li>

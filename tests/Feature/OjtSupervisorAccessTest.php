@@ -74,6 +74,56 @@ test('an OJT attendance submission stores the required proof photo', function ()
     Storage::disk('public')->assertExists($attendance->proof_photo);
 });
 
+test('the live OJT tracking board prints all-time rendered hours and sorts by earliest login time', function () {
+    $department = Department::create(['name' => 'ICT']);
+    $admin = createOjtRoleUser('admin', $department->id);
+    $lateIntern = createOjtRoleUser('ojt', $department->id);
+    $earlyIntern = createOjtRoleUser('ojt', $department->id);
+    $notLoggedInIntern = createOjtRoleUser('ojt', $department->id);
+
+    OjtAttendance::create([
+        'user_id' => $lateIntern->id,
+        'department_id' => $department->id,
+        'date' => now('Asia/Manila')->toDateString(),
+        'am_in' => '08:45:00',
+        'am_out' => '12:00:00',
+        'status' => 'AM Checked In',
+    ]);
+    OjtAttendance::create([
+        'user_id' => $earlyIntern->id,
+        'department_id' => $department->id,
+        'date' => now('Asia/Manila')->toDateString(),
+        'am_in' => '08:15:00',
+        'am_out' => '12:00:00',
+        'status' => 'AM Checked In',
+    ]);
+    OjtAttendance::create([
+        'user_id' => $earlyIntern->id,
+        'department_id' => $department->id,
+        'date' => now('Asia/Manila')->subDay()->toDateString(),
+        'am_in' => '08:00:00',
+        'am_out' => '12:00:00',
+        'status' => 'AM Checked Out',
+    ]);
+
+    $response = $this->actingAs($admin)->get(route('ojt.dashboard'));
+
+    $response->assertOk();
+    $students = $response->viewData('students');
+    expect($students->pluck('name')->take(2)->all())
+        ->toBe([$earlyIntern->name, $lateIntern->name])
+        ->and($students->firstWhere('id', $earlyIntern->id)->rendered_total)
+        ->toBe('7 hrs 45 mins')
+        ->and($students->firstWhere('id', $lateIntern->id)->rendered_total)
+        ->toBe('3 hrs 15 mins');
+    $response->assertSeeInOrder([
+        $earlyIntern->name,
+        '7 hrs 45 mins',
+        $lateIntern->name,
+        '3 hrs 15 mins',
+    ], false);
+});
+
 test('overtime punches require photo proof and a time from 5 PM to 10 PM', function () {
     Storage::fake('public');
     $department = Department::create(['name' => 'ICT']);
